@@ -10,6 +10,7 @@ Clean, flat **player and target frames** for World of Warcraft with buffs, debuf
 
 - **Separate player, target and target-of-target frames** – own scale, bar sizes, colors, texture and portrait for each
 - **Health bars** – class color, by health or custom color; four text modes; built-in textures plus everything from [LibSharedMedia](https://www.curseforge.com/wow/addons/libsharedmedia-3-0)
+- **Fonts and info line** – pick a font (built-in or LibSharedMedia) and outline per frame; move, resize or trim the level/class line and choose where the level appears
 - **Portraits** in six shapes (round, rounded, square, diamond, hexagon, octagon) with adjustable size and position
 - **Buffs & debuffs** – filters (own, short, dispellable/stealable), adjustable icon size and count, highlighting of dispellable enemy buffs
 - **Dragon ornament** – Elite, Rare Elite or Boss; matches the target automatically

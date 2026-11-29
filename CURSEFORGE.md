@@ -18,6 +18,8 @@ ForeverUnitFrames ersetzt die Standard-Rahmen für Spieler und Ziel durch schlan
 - **Farbe:** Klassenfarbe, nach Lebenspunkten oder eine eigene Farbe (NPCs nutzen immer die Reaktionsfarbe)
 - **Text:** Wert + Prozent, nur Prozent, Wert / Maximum oder kein Text
 - **Texturen:** Flach, Blizzard, Blizzard Raid, Glanz – plus alle Texturen aus **LibSharedMedia**
+- **Schriften:** Standard, Friz Quadrata, Arial Narrow, Skurri, Morpheus – plus alle Schriften aus **LibSharedMedia**, wahlweise mit Umrandung
+- **Level & Klasse:** Zeile über oder unter dem Frame, frei versetzbar, Größe einstellbar; Level am Portrait, in der Zeile oder aus
 - Optionale Schattierung für etwas Tiefe
 
 ### Portraits

@@ -30,27 +30,33 @@ local function AlphabetFile(alphabet)
     return FALLBACK_FILES[alphabet]
 end
 
-local function FontFamily(size, flags)
+-- file (optional): eigene Schrift für lateinische Zeichen; die anderen Schriftsysteme
+-- behalten ihre Blizzard-Schrift, damit z. B. kyrillische Namen lesbar bleiben
+local fontCount = 0
+local function FontFamily(size, flags, file)
     if not CreateFontFamily then return nil end
-    local key = size .. "|" .. flags
+    local key = (file or "") .. "|" .. size .. "|" .. flags
     if fontCache[key] == nil then
         local members = {}
         for i, alphabet in ipairs(ALPHABETS) do
-            members[i] = { alphabet = alphabet, file = AlphabetFile(alphabet), height = size, flags = flags }
+            local f = (alphabet == "roman" and file) or AlphabetFile(alphabet)
+            members[i] = { alphabet = alphabet, file = f, height = size, flags = flags }
         end
-        local name = ADDON .. "Font" .. size .. (flags ~= "" and flags or "NONE")
+        fontCount = fontCount + 1
+        local name = ADDON .. "Font" .. fontCount
         local ok, font = pcall(CreateFontFamily, name, members)
         fontCache[key] = ok and font or false
     end
     return fontCache[key] or nil
 end
 
--- Ersatz für fs:SetFont(STANDARD_TEXT_FONT, size, flags); Schatten bleibt erhalten
-function ns.SetFont(fs, size, flags)
+-- Ersatz für fs:SetFont(STANDARD_TEXT_FONT, size, flags); Schatten bleibt erhalten.
+-- file (optional): Schriftdatei statt der Standardschrift
+function ns.SetFont(fs, size, flags, file)
     flags = flags or ""
-    local font = FontFamily(size, flags)
+    local font = FontFamily(size, flags, file)
     if not font then
-        fs:SetFont(STANDARD_TEXT_FONT, size, flags)
+        fs:SetFont(file or STANDARD_TEXT_FONT, size, flags)
         return
     end
     local sr, sg, sb, sa = fs:GetShadowColor()
@@ -86,6 +92,15 @@ local function UnitDefaults(x, ornament)
         buffSize = 22, buffMax = 12, buffSteal = true,
         ornament = ornament,                         -- none | auto | elite | rare | rareelite | worldboss
         ornX = 0, ornY = 0,                          -- Versatz, wächst mit der Portraitgröße mit
+        font = "Standard", fontOutline = "",         -- Schrift der Frame-Texte; "" | OUTLINE | THICKOUTLINE
+        -- Zeile mit Level, Klasse usw.
+        showInfo = true,
+        levelPos = "badge",                          -- badge (am Portrait, sonst in der Zeile) | line | none
+        levelX = 0, levelY = 0,                      -- Versatz der Level-Plakette am Portrait
+        infoClassif = true, infoClass = true,        -- Elite/Rar, Klasse bzw. Kreaturtyp
+        infoRight = true,                            -- rechts: Reaktion (Ziel) bzw. Kampf (Spieler)
+        infoPos = "below",                           -- below | above
+        infoX = 0, infoY = 0, infoSize = 11,
         point = "CENTER", x = x, y = -180,
     }
 end

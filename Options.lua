@@ -226,12 +226,13 @@ local function MakeScroll(page, top, height)
 end
 
 -- Eine Seite im Optionsfenster
-local function NewPage(title, height)
+-- top (optional): Oberkante des Scrollbereichs, falls darüber noch etwas fest stehen soll
+local function NewPage(title, height, top)
     local page = CreateFrame("Frame")
     page:Hide()
     page:SetScript("OnShow", Refresh)
     Label(page, title, 14, -12, 16, GOLD)
-    return page, MakeScroll(page, -40, height or 600)
+    return page, MakeScroll(page, top or -40, height or 600)
 end
 
 local function Section(parent, text, x, y)
@@ -331,14 +332,17 @@ end
 ---------------------------------------------------------------------------
 -- Spieler / Ziel: links Balken und Debuffs, rechts Portrait
 ---------------------------------------------------------------------------
-local PREVIEW_H = 230   -- Höhe des Vorschaubereichs oben auf der Seite
+local PREVIEW_H = 230   -- Höhe des Vorschaubereichs oben auf der Seite (scrollt nicht mit)
 local BAR_PCT = { -50, 50 }   -- Abweichung der Balkengröße in Prozent (0 = normale Größe)
 
-local function BuildPreview(content, key)
-    local stage = CreateFrame("Frame", nil, content)
-    stage:SetPoint("TOPLEFT", 8, -4)
-    stage:SetPoint("TOPRIGHT", -8, -4)
+-- Vorschau fest oben auf der Seite, über dem Scrollbereich
+local function BuildPreview(page, key)
+    local stage = CreateFrame("Frame", nil, page)
+    stage:SetPoint("TOPLEFT", 8, -36)
+    stage:SetPoint("TOPRIGHT", -8, -36)
     stage:SetHeight(PREVIEW_H - 16)
+    -- große Buff-/Debuff-Reihen nicht über die Einstellungen ragen lassen
+    stage:SetClipsChildren(true)
     local bg = stage:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(0, 0, 0, 0.35)
@@ -354,11 +358,11 @@ local function BuildPreview(content, key)
     refreshers[#refreshers + 1] = function() ns.Try(pv.ApplySettings, pv) end
 end
 
-local function BuildUnit(content, key)
-    BuildPreview(content, key)
-    -- Einstellungen beginnen unter der Vorschau
+local function BuildUnit(page, content, key)
+    BuildPreview(page, key)
+    -- Einstellungen im Scrollbereich unter der Vorschau
     local p = CreateFrame("Frame", nil, content)
-    p:SetPoint("TOPLEFT", 0, -PREVIEW_H)
+    p:SetPoint("TOPLEFT", 0, 0)
     p:SetPoint("BOTTOMRIGHT")
     local LX, R = 16, 320
 
@@ -508,6 +512,58 @@ local function BuildUnit(content, key)
     }, R, -364)
     Slider(p, L["Icon size"], { key, "buffSize" }, 16, 32, 1, R, -418, "%d px")
     Slider(p, L["Maximum count"], { key, "buffMax" }, 4, 24, 1, R, -464, "%d")
+
+    -- Schrift (rechte Spalte unter den Buffs)
+    Section(p, L["Font"], R, -520)
+    Dropdown(p, L["Font"], R, -546, 220,
+        function()
+            local o = {}
+            for _, t in ipairs(ns:GetFonts()) do o[#o + 1] = { t[1], t[3] or t[1] } end
+            return o
+        end,
+        function() return ns.profile[key].font end,
+        function(v) ns.profile[key].font = v; ns:ApplyAll() end)
+    OptionDropdown(p, L["Outline"], { key, "fontOutline" }, {
+        { "", L["None (shadow only)"] },
+        { "OUTLINE", L["Thin"] },
+        { "THICKOUTLINE", L["Thick"] },
+    }, R, -598)
+
+    -- Level
+    local ry = -658
+    Section(p, L["Level"], R, ry)
+    OptionDropdown(p, L["Display"], { key, "levelPos" }, {
+        { "badge", L["On the portrait (default)"] },
+        { "line", L["In the info line"] },
+        { "none", L["Hidden"] },
+    }, R, ry - 26)
+    Label(p, L["Without a portrait the level is shown in the info line."], R, ry - 76, 10)
+    Slider(p, L["Badge offset X (+ = outward)"], { key, "levelX" }, -60, 60, 1, R, ry - 96, "%d")
+    Slider(p, L["Badge offset Y (+ = upward)"], { key, "levelY" }, -60, 60, 1, R, ry - 144, "%d")
+
+    -- Infozeile mit Klasse usw.
+    ry = ry - 200
+    Section(p, L["Info line"], R, ry)
+    ry = ry - 24
+    Checkbox(p, L["Show info line"], { key, "showInfo" }, R - 2, ry)
+    ry = ry - 26
+    Checkbox(p, L["Show class / creature type"], { key, "infoClass" }, R - 2, ry)
+    ry = ry - 26
+    -- Elite/Rar gibt es nur bei NPCs: beim Spieler sinnlos
+    if key ~= "player" then
+        Checkbox(p, L["Show Elite / Rare"], { key, "infoClassif" }, R - 2, ry)
+        ry = ry - 26
+    end
+    Checkbox(p, key == "player" and L["Show combat status"] or L["Show reaction (hostile, friendly)"],
+        { key, "infoRight" }, R - 2, ry)
+    ry = ry - 32
+    OptionDropdown(p, L["Position"], { key, "infoPos" }, {
+        { "below", L["Below the frame (default)"] },
+        { "above", L["Above the frame"] },
+    }, R, ry)
+    Slider(p, L["Offset X (+ = right)"], { key, "infoX" }, -100, 100, 1, R, ry - 54, "%d")
+    Slider(p, L["Offset Y (+ = upward)"], { key, "infoY" }, -40, 40, 1, R, ry - 102, "%d")
+    Slider(p, L["Text size"], { key, "infoSize" }, 8, 18, 1, R, ry - 150, "%d px")
 end
 
 ---------------------------------------------------------------------------
@@ -582,12 +638,12 @@ function ns:CreateOptions()
     main:Hide()
     main:SetScript("OnShow", Refresh)
     BuildMain(MakeScroll(main, 0, 820))
-    local player, playerC = NewPage(L["Player"], 980 + PREVIEW_H)
-    BuildUnit(playerC, "player")
-    local target, targetC = NewPage(L["Target"], 980 + PREVIEW_H)
-    BuildUnit(targetC, "target")
-    local tot, totC = NewPage(L["Target of Target"], 1010 + PREVIEW_H)
-    BuildUnit(totC, "targettarget")
+    local player, playerC = NewPage(L["Player"], 1260, -36 - PREVIEW_H)
+    BuildUnit(player, playerC, "player")
+    local target, targetC = NewPage(L["Target"], 1260, -36 - PREVIEW_H)
+    BuildUnit(target, targetC, "target")
+    local tot, totC = NewPage(L["Target of Target"], 1260, -36 - PREVIEW_H)
+    BuildUnit(tot, totC, "targettarget")
     local prof, profC = NewPage(L["Profiles"])
     BuildProfiles(profC)
 

@@ -92,6 +92,51 @@ function ns:GetBarTexturePath(name)
 end
 
 ---------------------------------------------------------------------------
+-- Schriften: eingebaute + alles aus LibSharedMedia. "Standard" = Blizzards Standardschrift.
+-- { gespeicherter Schlüssel, Pfad, Anzeigename }
+---------------------------------------------------------------------------
+local BUILTIN_FONTS = {
+    { "Standard",      nil, L["Default (Blizzard)"] },
+    { "Friz Quadrata", "Fonts\\FRIZQT__.TTF" },
+    { "Arial Narrow",  "Fonts\\ARIALN.TTF" },
+    { "Skurri",        "Fonts\\SKURRI.TTF" },
+    { "Morpheus",      "Fonts\\MORPHEUS.TTF" },
+}
+
+function ns:GetFonts()
+    local list, seen, seenPath = {}, {}, {}
+    for _, t in ipairs(BUILTIN_FONTS) do
+        list[#list + 1] = t
+        seen[t[1]] = true
+        if t[2] then seenPath[strlower(t[2])] = true end
+    end
+    local lsm = LSM()
+    if lsm then
+        for _, name in ipairs(lsm:List("font")) do
+            local path = lsm:Fetch("font", name)
+            -- dieselbe Datei unter anderem Namen (z. B. "Friz Quadrata TT") nicht doppelt
+            if not seen[name] and path and not seenPath[strlower(path)] then
+                list[#list + 1] = { name, path }
+                seen[name], seenPath[strlower(path)] = true, true
+            end
+        end
+    end
+    return list
+end
+
+-- nil = Standardschrift
+function ns:GetFontPath(name)
+    for _, t in ipairs(BUILTIN_FONTS) do
+        if t[1] == name then return t[2] end
+    end
+    local lsm = LSM()
+    if lsm and lsm:IsValid("font", name) then
+        return lsm:Fetch("font", name)
+    end
+    return nil
+end
+
+---------------------------------------------------------------------------
 -- Hilfsfunktionen
 ---------------------------------------------------------------------------
 local function Abbrev(n)
@@ -204,6 +249,20 @@ end
 -- Frame-Objekt
 ---------------------------------------------------------------------------
 local UF = {}
+
+-- Level in der Zeile statt auf der Plakette am Portrait?
+function UF:LevelInLine(s)
+    return s.levelPos == "line" or (s.levelPos ~= "none" and not self.portraitOn)
+end
+
+-- Zeile unter (bzw. über) dem Kasten: Level · Elite · Klasse
+function UF:SetMetaLeft(s, lvlColored, classif, kind)
+    local parts = {}
+    if lvlColored and self:LevelInLine(s) then parts[#parts + 1] = lvlColored end
+    if classif and s.infoClassif then parts[#parts + 1] = classif end
+    if kind and s.infoClass then parts[#parts + 1] = kind end
+    self.metaLeft:SetText(table.concat(parts, " · "))
+end
 
 -- Heilung, die gerade auf die Einheit gewirkt wird (von allen Heilern).
 -- Die Werte dürfen geheim sein: der Balken zeigt sie trotzdem an.
@@ -424,19 +483,15 @@ function UF:UpdateMeta()
     end
     local lvlHex = format("|cff%02x%02x%02x", lr * 255, lg * 255, lb * 255)
 
-    local parts = {}
-    if not self.portraitOn then parts[#parts + 1] = lvlHex .. lvlStr .. "|r" end
+    local s = ns.profile[self.key]
     local clsKey = Clean(UnitClassification(unit))
-    local cls = clsKey and CLASSIFICATION[clsKey]
-    if cls then parts[#parts + 1] = cls end
+    local kind
     if Clean(UnitIsPlayer(unit)) then
-        local className = Clean((UnitClass(unit)))
-        if className then parts[#parts + 1] = className end
+        kind = Clean((UnitClass(unit)))
     else
-        local ctype = Clean(UnitCreatureType(unit))
-        if ctype then parts[#parts + 1] = ctype end
+        kind = Clean(UnitCreatureType(unit))
     end
-    self.metaLeft:SetText(table.concat(parts, " · "))
+    self:SetMetaLeft(s, lvlHex .. lvlStr .. "|r", clsKey and CLASSIFICATION[clsKey], kind)
 
     self.levelText:SetText(lvlStr)
     self.levelText:SetTextColor(lr, lg, lb)
@@ -622,11 +677,8 @@ function UF:PreviewUpdate()
     local lr, lg, lb = LevelColor(level)
     self.levelText:SetText(level)
     self.levelText:SetTextColor(lr, lg, lb)
-    local parts = {}
-    if not self.portraitOn then parts[#parts + 1] = format("|cff%02x%02x%02x%d|r", lr * 255, lg * 255, lb * 255, level) end
-    if d.classification then parts[#parts + 1] = d.classification end
-    parts[#parts + 1] = d.ctype or (UnitClass("player"))
-    self.metaLeft:SetText(table.concat(parts, " · "))
+    self:SetMetaLeft(s, format("|cff%02x%02x%02x%d|r", lr * 255, lg * 255, lb * 255, level),
+        d.classification, d.ctype or (UnitClass("player")))
     self.metaRight:SetText(hostile and ("|cffc9302c" .. L["hostile"] .. "|r") or "")
 
     -- Portrait: eigenes Bild bzw. echtes Ziel, sonst Beispielbild
@@ -803,8 +855,13 @@ function UF:ApplySettings()
     self.pw:SetSize(pwW, pwH)
     -- Schrift im Lebensbalken wächst mit dessen Höhe (Standardhöhe = 12)
     local fontSize = math.max(8, math.min(20, math.floor(12 * hpH / HP_H + 0.5)))
-    ns.SetFont(self.nameText, fontSize, "")
-    ns.SetFont(self.hpText, fontSize, "")
+    local fontFile, outline = ns:GetFontPath(s.font), s.fontOutline or ""
+    ns.SetFont(self.nameText, fontSize, outline, fontFile)
+    ns.SetFont(self.hpText, fontSize, outline, fontFile)
+    local infoSize = s.infoSize or 11
+    ns.SetFont(self.metaLeft, infoSize, outline, fontFile)
+    ns.SetFont(self.metaRight, infoSize, outline, fontFile)
+    ns.SetFont(self.levelText, 10, outline == "THICKOUTLINE" and outline or "OUTLINE", fontFile)
 
     -- Portrait: Größe und Versatz (X positiv = weiter nach außen, Y positiv = nach oben)
     local size = s.portraitSize or PORTRAIT
@@ -868,18 +925,44 @@ function UF:ApplySettings()
     self.nameText:ClearAllPoints()
     self.nameText:SetPoint("LEFT", self.hp, "LEFT", TEXT_PAD + leftIn, 0)
     self.nameText:SetPoint("RIGHT", self.hpText, "LEFT", -8, 0)
+    -- Zeile mit Level/Klasse: unter oder über dem Kasten, frei versetzbar (X + = rechts, Y + = oben).
+    -- Am Kasten statt am Ressourcenbalken, damit die Zeile auch bei schmalem Balken bündig bleibt.
+    local showInfo = s.showInfo ~= false
+    local above = s.infoPos == "above"
+    local ix, iy = s.infoX or 0, s.infoY or 0
+    local vEdge, boxEdge = above and "BOTTOM" or "TOP", above and "TOP" or "BOTTOM"
+    local baseY = above and 3 or (PAD - 6)
     self.metaLeft:ClearAllPoints()
-    -- am Kasten statt am Ressourcenbalken, damit die Zeile auch bei schmalem Balken bündig bleibt
-    self.metaLeft:SetPoint("TOPLEFT", self.box, "BOTTOMLEFT", PAD_X + leftIn, PAD - 6)
+    self.metaLeft:SetPoint(vEdge .. "LEFT", self.box, boxEdge .. "LEFT", PAD_X + leftIn + ix, baseY + iy)
     self.metaRight:ClearAllPoints()
-    self.metaRight:SetPoint("TOPRIGHT", self.box, "BOTTOMRIGHT", -(PAD_X + rightIn), PAD - 6)
+    self.metaRight:SetPoint(vEdge .. "RIGHT", self.box, boxEdge .. "RIGHT", -(PAD_X + rightIn) + ix, baseY + iy)
+    self.metaLeft:SetShown(showInfo)
+    self.metaRight:SetShown(showInfo and s.infoRight ~= false)
+    -- Level-Plakette am Portrait nur, wenn das Level dort stehen soll
+    self.levelBadge:SetShown(s.levelPos == "badge" or s.levelPos == nil)
+    -- untere Außenecke des Portraits, versetzbar (X + = nach außen, Y + = nach oben)
+    local lx, ly = s.levelX or 0, s.levelY or 0
+    self.lvlBg:ClearAllPoints()
+    if self.portraitRight then
+        self.lvlBg:SetPoint("CENTER", self.portraitFrame, "BOTTOMRIGHT", -8 + lx, 8 + ly)
+    else
+        self.lvlBg:SetPoint("CENTER", self.portraitFrame, "BOTTOMLEFT", 8 - lx, 8 + ly)
+    end
+
+    -- Platz, den die Zeile unter bzw. über dem Kasten braucht
+    local belowGap, aboveGap = 6, 0
+    if showInfo and not above then
+        belowGap = 22 + math.max(0, infoSize - 11) + math.max(0, -iy)
+    elseif showInfo then
+        aboveGap = math.max(0, infoSize + 4 + iy)
+    end
 
     -- Debuffs unter dem Frame, auf der Portrait-Seite eingerückt
     local auraW = math.max(40, w - overlap)
     self.auraW = auraW
     self.auras:ClearAllPoints()
     self.auras:SetWidthPx(auraW)
-    self.auras:SetPoint("TOPLEFT", self.box, "BOTTOMLEFT", leftIn, -22)
+    self.auras:SetPoint("TOPLEFT", self.box, "BOTTOMLEFT", leftIn, -belowGap)
 
     -- Buffs: über dem Frame, unter den Debuffs oder neben dem Frame (zur Bildschirmmitte hin)
     local b = self.buffs
@@ -901,7 +984,7 @@ function UF:ApplySettings()
         b:SetGrowth(false, true)
         -- Unterkante des Containers = Oberkante des Kastens; die unterste Reihe sitzt
         -- darüber mit Platz für die Restzeit
-        b:SetPoint("BOTTOMLEFT", self.box, "TOPLEFT", leftIn, 0)
+        b:SetPoint("BOTTOMLEFT", self.box, "TOPLEFT", leftIn, aboveGap)
     end
 
     self.portraitFrame:SetShown(s.portrait)
@@ -1193,15 +1276,12 @@ BuildVisuals = function(f, unit)
     local bf = CreateFrame("Frame", nil, pf)
     bf:SetAllPoints(pf)
     bf:SetFrameLevel(orn:GetFrameLevel() + 1)
+    f.levelBadge = bf
     local lvlBg = Circle(bf, "OVERLAY", 0, 24)
+    f.lvlBg = lvlBg   -- Position folgt in ApplySettings
     lvlBg:SetColorTexture(0.35, 0.37, 0.42, 1)
     local lvlIn = Circle(bf, "OVERLAY", 1, 20)
     lvlIn:SetColorTexture(0.05, 0.04, 0.03, 1)
-    if f.portraitRight then
-        lvlBg:SetPoint("CENTER", pf, "BOTTOMRIGHT", -8, 8)
-    else
-        lvlBg:SetPoint("CENTER", pf, "BOTTOMLEFT", 8, 8)
-    end
     lvlIn:SetPoint("CENTER", lvlBg)
     f.levelText = bf:CreateFontString(nil, "OVERLAY", nil, 2)
     ns.SetFont(f.levelText, 10, "OUTLINE")

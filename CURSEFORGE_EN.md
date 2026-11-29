@@ -18,6 +18,8 @@ ForeverUnitFrames replaces the default player and target frames with sleek, mode
 - **Color:** class color, by health, or a custom color (NPCs always use reaction color)
 - **Text:** value + percent, percent only, value / maximum, or no text
 - **Textures:** Flat, Blizzard, Blizzard Raid, Gloss – plus every texture from **LibSharedMedia**
+- **Fonts:** Default, Friz Quadrata, Arial Narrow, Skurri, Morpheus – plus every font from **LibSharedMedia**, optionally outlined
+- **Level & class:** line above or below the frame, freely offset, adjustable size; level on the portrait, in the line or hidden
 - Optional shading for a bit of depth
 
 ### Portraits
