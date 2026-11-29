@@ -448,7 +448,13 @@ local function BuildUnit(page, content, key)
     end
 
     y = y - 62
-    OptionDropdown(p, L["Bar text"], { key, "textMode" }, {
+    OptionDropdown(p, L["Health bar text"], { key, "textMode" }, {
+        { "both", L["Value + percent"] }, { "pct", L["Percent only"] },
+        { "val", L["Value / maximum"] }, { "none", L["No text"] },
+    }, LX, y)
+
+    y = y - 54
+    OptionDropdown(p, L["Power bar text"], { key, "pwTextMode" }, {
         { "both", L["Value + percent"] }, { "pct", L["Percent only"] },
         { "val", L["Value / maximum"] }, { "none", L["No text"] },
     }, LX, y)

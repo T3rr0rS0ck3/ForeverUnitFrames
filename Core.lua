@@ -79,6 +79,7 @@ local function UnitDefaults(x, ornament)
         healthColor = "class",               -- class | health | custom
         customColor = { r = 0.25, g = 0.70, b = 0.35 },
         textMode = "both",                   -- both | pct | val | none
+        pwTextMode = "none",                 -- Text im Ressourcenbalken, gleiche Werte
         barTexture = "Flach",
         barShade = true,                     -- dunkle untere Hälfte für etwas Tiefe
         showHealPrediction = true,           -- eingehende Heilung als heller Balken hinter dem Leben

@@ -280,6 +280,35 @@ function UF:UpdateHealPrediction(max)
     SafeCall(self.heal.SetValue, self.heal, incoming)
 end
 
+-- Text für einen Balken: mode = both | pct | val | none.
+-- secretPct liefert bei geheimen Werten den Prozentwert (0-100), falls der Client das kann.
+local function BarText(mode, cur, max, secretPct)
+    if not mode or mode == "none" then return "" end
+    local valStr, maxStr, pctStr
+    if IsSecret(cur) or IsSecret(max) then
+        valStr = SafeCall(AbbreviateLargeNumbers, cur)
+        maxStr = SafeCall(AbbreviateLargeNumbers, max)
+        if secretPct then
+            pctStr = SafeCall(function() return format("%.0f%%", secretPct()) end)
+        end
+    else
+        if not max or max <= 0 then return "" end
+        valStr, maxStr = Abbrev(cur), Abbrev(max)
+        pctStr = math.floor(cur / max * 100 + 0.5) .. "%"
+    end
+    return SafeCall(function()
+        if mode == "both" then
+            if valStr and pctStr then return valStr .. " · " .. pctStr end
+            return valStr or pctStr or ""
+        elseif mode == "pct" then
+            return pctStr or ""
+        else
+            if valStr and maxStr then return valStr .. " / " .. maxStr end
+            return valStr or ""
+        end
+    end) or ""
+end
+
 function UF:UpdateHealth()
     local unit = self.unit
     if not UnitExists(unit) then
@@ -302,37 +331,15 @@ function UF:UpdateHealth()
     local s = ns.profile[self.key]
     self.hp:SetStatusBarColor(UnitColor(unit, pct, s))
 
-    local mode, txt = s.textMode, ""
+    local txt = ""
     if Clean(UnitIsDeadOrGhost(unit)) then
         txt = Clean(UnitIsGhost(unit)) and L["Ghost"] or L["Dead"]
     elseif Clean(UnitIsPlayer(unit)) and Clean(UnitIsConnected(unit)) == false then
         txt = L["Offline"]
-    elseif mode ~= "none" then
-        local valStr, maxStr, pctStr
-        if secret then
-            valStr = SafeCall(AbbreviateLargeNumbers, cur)
-            maxStr = SafeCall(AbbreviateLargeNumbers, max)
-            if UnitHealthPercent then
-                pctStr = SafeCall(function()
-                    local curve = CurveConstants and CurveConstants.ScaleTo100
-                    return format("%.0f%%", UnitHealthPercent(unit, true, curve))
-                end)
-            end
-        else
-            valStr, maxStr = Abbrev(cur), Abbrev(max)
-            pctStr = math.floor(pct * 100 + 0.5) .. "%"
-        end
-        txt = SafeCall(function()
-            if mode == "both" then
-                if valStr and pctStr then return valStr .. " · " .. pctStr end
-                return valStr or pctStr or ""
-            elseif mode == "pct" then
-                return pctStr or ""
-            else
-                if valStr and maxStr then return valStr .. " / " .. maxStr end
-                return valStr or ""
-            end
-        end) or ""
+    else
+        txt = BarText(s.textMode, cur, max, UnitHealthPercent and function()
+            return UnitHealthPercent(unit, true, CurveConstants and CurveConstants.ScaleTo100)
+        end)
     end
     SafeCall(self.hpText.SetText, self.hpText, txt)
 end
@@ -341,11 +348,20 @@ function UF:UpdatePower()
     local unit = self.unit
     if not UnitExists(unit) then
         self.pw:SetMinMaxValues(0, 1); self.pw:SetValue(0)
+        self.pwText:SetText("")
         return
     end
     local ptype, token = UnitPowerType(unit)
-    self.pw:SetMinMaxValues(0, UnitPowerMax(unit, ptype))
-    self.pw:SetValue(UnitPower(unit, ptype))
+    local cur, max = UnitPower(unit, ptype), UnitPowerMax(unit, ptype)
+    self.pw:SetMinMaxValues(0, max)
+    self.pw:SetValue(cur)
+    local txt = ""
+    if not Clean(UnitIsDeadOrGhost(unit)) then
+        txt = BarText(ns.profile[self.key].pwTextMode, cur, max, UnitPowerPercent and function()
+            return UnitPowerPercent(unit, ptype, true, CurveConstants and CurveConstants.ScaleTo100)
+        end)
+    end
+    SafeCall(self.pwText.SetText, self.pwText, txt)
     token, ptype = Clean(token), Clean(ptype)
     local c = (token and PowerBarColor[token]) or (ptype and PowerBarColor[ptype]) or { r = 0.2, g = 0.4, b = 0.85 }
     self.pw:SetStatusBarColor(c.r, c.g, c.b)
@@ -669,6 +685,8 @@ function UF:PreviewUpdate()
     self.pw:SetValue(d.power)
     local c = PowerBarColor[d.powerToken] or { r = 0.2, g = 0.4, b = 0.85 }
     self.pw:SetStatusBarColor(c.r, c.g, c.b)
+    local pwMax = d.powerToken == "MANA" and 9800 or 100
+    self.pwText:SetText(BarText(s.pwTextMode, math.floor(d.power * pwMax + 0.5), pwMax))
 
     -- Name, Level, Zeile darunter
     local name = d.name or UnitName("player")
@@ -858,6 +876,8 @@ function UF:ApplySettings()
     local fontFile, outline = ns:GetFontPath(s.font), s.fontOutline or ""
     ns.SetFont(self.nameText, fontSize, outline, fontFile)
     ns.SetFont(self.hpText, fontSize, outline, fontFile)
+    -- Text im Ressourcenbalken: wächst mit dessen Höhe, mindestens lesbar
+    ns.SetFont(self.pwText, math.max(8, math.min(16, pwH + 1)), outline, fontFile)
     local infoSize = s.infoSize or 11
     ns.SetFont(self.metaLeft, infoSize, outline, fontFile)
     ns.SetFont(self.metaRight, infoSize, outline, fontFile)
@@ -1240,6 +1260,13 @@ BuildVisuals = function(f, unit)
     f.hpText = Text(textLayer, 12, "RIGHT")
     f.hpText:SetPoint("RIGHT", -7, 0)
     f.nameText:SetPoint("RIGHT", f.hpText, "LEFT", -8, 0)
+
+    -- Text im Ressourcenbalken (über dem Funken der 5-Sekunden-Regel)
+    local pwTextLayer = CreateFrame("Frame", nil, f.pw)
+    pwTextLayer:SetAllPoints()
+    pwTextLayer:SetFrameLevel(f.pw:GetFrameLevel() + 3)
+    f.pwText = Text(pwTextLayer, 8, "CENTER")
+    f.pwText:SetPoint("CENTER", f.pw, "CENTER", 0, 0)
 
     -- Zeile unter dem Kasten
     f.metaLeft = Text(f, 11, "LEFT")
