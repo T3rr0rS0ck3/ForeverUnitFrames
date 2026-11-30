@@ -40,6 +40,11 @@ ForeverUnitFrames replaces the default player and target frames with sleek, mode
 - On the player it's purely decorative
 - Scales with the portrait size, offset freely adjustable
 
+### Combo Points
+- On the target for rogues and druids in cat form
+- As dots, diamonds, squares, a segmented bar or a number
+- Above, below or beside the frame, size and offset freely adjustable
+
 ### Profiles
 - Create, switch and delete as many profiles as you like
 - Copy settings from another profile

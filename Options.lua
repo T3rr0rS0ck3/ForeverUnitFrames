@@ -492,6 +492,29 @@ local function BuildUnit(page, content, key)
     Slider(p, L["Offset X (+ = outward)"], { key, "ornX" }, -60, 60, 1, LX, y - 96, "%d")
     Slider(p, L["Offset Y (+ = upward)"], { key, "ornY" }, -60, 60, 1, LX, y - 144, "%d")
 
+    -- Combo-Punkte (nur Ziel, linke Spalte unter dem Ornament)
+    if key == "target" then
+        y = y - 210
+        Section(p, L["Combo points"], LX, y)
+        Checkbox(p, L["Show combo points"], { key, "comboShow" }, LX - 2, y - 24)
+        Checkbox(p, L["Show empty slots"], { key, "comboEmpty" }, LX - 2, y - 50)
+        OptionDropdown(p, L["Style"], { key, "comboStyle" }, {
+            { "dots", L["Dots"] }, { "diamonds", L["Diamonds"] }, { "squares", L["Squares"] },
+            { "bar", L["Segmented bar"] }, { "number", L["Number"] },
+        }, LX, y - 82)
+        OptionDropdown(p, L["Position"], { key, "comboPos" }, {
+            { "above", L["Above the frame (default)"] },
+            { "below", L["Below the frame"] },
+            { "side", L["Beside the frame (inside)"] },
+        }, LX, y - 136)
+        Slider(p, L["Size"], { key, "comboSize" }, 8, 32, 1, LX, y - 190, "%d px")
+        Slider(p, L["Offset X (+ = right)"], { key, "comboX" }, -150, 150, 1, LX, y - 238, "%d")
+        Slider(p, L["Offset Y (+ = upward)"], { key, "comboY" }, -100, 100, 1, LX, y - 286, "%d")
+        local cHint = Label(p, L["Only for rogues and druids in cat form. Empty slots appear on attackable targets."], LX, y - 334, 10)
+        cHint:SetWidth(R - LX - 24)
+        cHint:SetWordWrap(true)
+    end
+
     -- rechte Spalte
     Section(p, L["Portrait"], R, -4)
     Checkbox(p, L["Show portrait"], { key, "portrait" }, R - 2, -28)
@@ -646,7 +669,7 @@ function ns:CreateOptions()
     BuildMain(MakeScroll(main, 0, 820))
     local player, playerC = NewPage(L["Player"], 1260, -36 - PREVIEW_H)
     BuildUnit(player, playerC, "player")
-    local target, targetC = NewPage(L["Target"], 1260, -36 - PREVIEW_H)
+    local target, targetC = NewPage(L["Target"], 1420, -36 - PREVIEW_H)
     BuildUnit(target, targetC, "target")
     local tot, totC = NewPage(L["Target of Target"], 1260, -36 - PREVIEW_H)
     BuildUnit(tot, totC, "targettarget")

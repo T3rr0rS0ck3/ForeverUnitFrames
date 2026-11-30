@@ -182,6 +182,18 @@ local T = {
     ["Above the frame"] = "Über dem Frame",
     ["Offset X (+ = right)"] = "Versatz X (+ = nach rechts)",
     ["Text size"] = "Textgröße",
+    ["Combo points"] = "Combo-Punkte",
+    ["Show combo points"] = "Combo-Punkte anzeigen",
+    ["Show empty slots"] = "Leere Plätze anzeigen",
+    ["Style"] = "Stil",
+    ["Dots"] = "Punkte",
+    ["Diamonds"] = "Rauten",
+    ["Squares"] = "Quadrate",
+    ["Segmented bar"] = "Segmentbalken",
+    ["Number"] = "Zahl",
+    ["Below the frame"] = "Unter dem Frame",
+    ["Only for rogues and druids in cat form. Empty slots appear on attackable targets."] =
+        "Nur für Schurken und Druiden in Katzengestalt. Leere Plätze erscheinen bei angreifbaren Zielen.",
 
     -- Optionen: Profile
     ["Profiles"] = "Profile",

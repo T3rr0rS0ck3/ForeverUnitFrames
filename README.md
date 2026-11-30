@@ -14,6 +14,7 @@ Clean, flat **player and target frames** for World of Warcraft with buffs, debuf
 - **Portraits** in six shapes (round, rounded, square, diamond, hexagon, octagon) with adjustable size and position
 - **Buffs & debuffs** – filters (own, short, dispellable/stealable), adjustable icon size and count, highlighting of dispellable enemy buffs
 - **Dragon ornament** – Elite, Rare Elite or Boss; matches the target automatically
+- **Combo points** on the target – dots, diamonds, squares, segmented bar or number; above, below or beside the frame with free offset
 - **Profiles** – any number of profiles, one per character, copy settings between them
 - **Edit Mode support** – move the frames with Blizzard's Edit Mode
 - Optionally hides Blizzard's player/target frames and buff/debuff bars

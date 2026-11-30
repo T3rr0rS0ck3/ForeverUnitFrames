@@ -40,6 +40,11 @@ ForeverUnitFrames ersetzt die Standard-Rahmen für Spieler und Ziel durch schlan
 - Am Spieler als rein optische Verzierung
 - Wächst mit der Portraitgröße mit, Versatz frei einstellbar
 
+### Combo-Punkte
+- Am Ziel für Schurken und Druiden in Katzengestalt
+- Als Punkte, Rauten, Quadrate, Segmentbalken oder Zahl
+- Über, unter oder neben dem Frame, Größe und Versatz frei einstellbar
+
 ### Profile
 - Beliebig viele Profile anlegen, wechseln und löschen
 - Einstellungen aus einem anderen Profil übernehmen

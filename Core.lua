@@ -112,7 +112,17 @@ ns.defaults = {
     hideBlizzDebuffs = false,   -- Blizzards Debuffleiste oben rechts
     locked       = true,    -- nur ohne Blizzard-Bearbeitungsmodus genutzt
     player = UnitDefaults(-280, "none"),
-    target = UnitDefaults(280, "auto"),
+    target = (function()
+        local t = UnitDefaults(280, "auto")
+        -- Combo-Punkte gibt es nur am Ziel
+        t.comboShow = true
+        t.comboEmpty = true                  -- leere Plätze zeigen (Schurke/Druide in Katzengestalt)
+        t.comboStyle = "dots"                -- dots | diamonds | squares | bar | number
+        t.comboPos = "above"                 -- above | below | side
+        t.comboSize = 14
+        t.comboX, t.comboY = 0, 0
+        return t
+    end)(),
     -- Ziel des Ziels: dieselben Einstellungen wie das Ziel. Skalierung 1 ist bei ihm schon
     -- kleiner (Grundgröße in Frames.lua). Position in Frame-Einheiten, also durch die
     -- Grundgröße geteilt: ≈ 560 / -180 auf dem Bildschirm

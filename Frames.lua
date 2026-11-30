@@ -585,6 +585,129 @@ function UF:UpdatePvP()
     self:SetPvPIcon(kind)
 end
 
+---------------------------------------------------------------------------
+-- Combo-Punkte (nur am Ziel-Frame)
+-- Stile: Punkte, Rauten, Quadrate (Formmasken wie beim Portrait), Segmentbalken
+-- über die Balkenbreite oder einfach die Zahl.
+---------------------------------------------------------------------------
+local COMBO_POWER = (Enum and Enum.PowerType and Enum.PowerType.ComboPoints) or 4
+local ENERGY      = (Enum and Enum.PowerType and Enum.PowerType.Energy) or 3
+local COMBO_LIMIT = 10
+local COMBO_ON    = { 1.00, 0.82, 0.20 }   -- gesetzter Punkt
+local COMBO_FULL  = { 0.95, 0.30, 0.18 }   -- alle Punkte voll: Finisher bereit
+local COMBO_OFF   = { 0.10, 0.10, 0.12 }   -- leerer Platz
+local COMBO_MASK  = { dots = "mask_round", diamonds = "mask_diamond", squares = "mask_square", bar = "mask_square" }
+
+local function ReadCombo()
+    local cur = Clean(SafeCall(GetComboPoints, "player", "target"))
+    if cur == nil then cur = Clean(SafeCall(UnitPower, "player", COMBO_POWER)) end
+    local max = Clean(SafeCall(UnitPowerMax, "player", COMBO_POWER))
+    if not max or max <= 0 then max = MAX_COMBO_POINTS or 5 end
+    return cur or 0, math.min(max, COMBO_LIMIT)
+end
+
+-- Kann der Spieler gerade Combo-Punkte aufbauen? (Druide nur in Katzengestalt)
+local function ComboActive()
+    local _, class = UnitClass("player")
+    if class == "ROGUE" then return true end
+    return class == "DRUID" and Clean(UnitPowerType("player")) == ENERGY
+end
+
+local function NewPip(cf)
+    local p = { masks = {} }
+    p.edge = Shaped(cf, "ARTWORK", 0, 10, p.masks)
+    p.edge:SetColorTexture(0.35, 0.37, 0.42, 1)
+    p.fill = Shaped(cf, "ARTWORK", 1, 8, p.masks)
+    p.fill:SetPoint("CENTER", p.edge)
+    return p
+end
+
+-- Größe und Anordnung; gibt Breite und Höhe der Anzeige zurück
+function UF:LayoutCombo(max)
+    local cf = self.combo
+    local s = ns.profile[self.key]
+    local style, size = s.comboStyle or "dots", s.comboSize or 14
+    max = max or cf.max or 5
+    cf.max = max
+
+    if style == "number" then
+        for _, p in ipairs(cf.pips) do p.edge:Hide(); p.fill:Hide() end
+        local fs = math.floor(size * 1.5 + 0.5)
+        ns.SetFont(cf.num, fs, s.fontOutline == "THICKOUTLINE" and "THICKOUTLINE" or "OUTLINE", ns:GetFontPath(s.font))
+        cf.num:Show()
+        cf:SetSize(fs, fs)
+        return fs, fs
+    end
+    cf.num:Hide()
+
+    local pw, ph, gap
+    if style == "bar" then
+        -- Segmente teilen sich die Breite der Balken
+        gap = 2
+        ph = math.max(4, math.floor(size * 0.5 + 0.5))
+        pw = math.max(6, math.floor(((self.comboBarW or W) - (max - 1) * gap) / max))
+    else
+        gap = math.max(2, math.floor(size * 0.3 + 0.5))
+        pw, ph = size, size
+    end
+    local inset = (style == "bar") and 1 or math.max(1, math.floor(size / 8))
+    local mask = MEDIA .. COMBO_MASK[style]
+    for i = 1, max do
+        local p = cf.pips[i] or NewPip(cf)
+        cf.pips[i] = p
+        p.edge:SetSize(pw, ph)
+        p.fill:SetSize(pw - 2 * inset, ph - 2 * inset)
+        for _, m in ipairs(p.masks) do m:SetTexture(mask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
+        p.edge:ClearAllPoints()
+        p.edge:SetPoint("LEFT", cf, "LEFT", (i - 1) * (pw + gap), 0)
+        p.edge:Show(); p.fill:Show()
+    end
+    for i = max + 1, #cf.pips do cf.pips[i].edge:Hide(); cf.pips[i].fill:Hide() end
+    local w = max * pw + (max - 1) * gap
+    cf:SetSize(w, ph)
+    return w, ph
+end
+
+-- Punkte und Maximum, wenn die Anzeige gerade zu sehen sein soll, sonst nil
+function UF:ComboState()
+    local s = ns.profile[self.key]
+    if not self.combo or not s.comboShow then return nil end
+    if self.preview then return 3, 5 end
+    if not UnitExists(self.unit) then return nil end
+    local cur, max = ReadCombo()
+    if cur <= 0 and not (s.comboEmpty and ComboActive() and Clean(UnitCanAttack("player", self.unit))) then
+        return nil
+    end
+    return cur, max
+end
+
+function UF:UpdateCombo()
+    local cf = self.combo
+    if not cf then return end
+    local s = ns.profile[self.key]
+    local cur, max = self:ComboState()
+    -- Platz über/unter dem Frame nur, solange die Punkte zu sehen sind: sonst Buffs/Debuffs
+    -- neu anordnen. Im Kampf ist das gesperrt, dann gleich nach dem Kampf.
+    local shown = cur ~= nil
+    if not self.preview and s.comboPos ~= "side" and shown ~= self.comboReserved and not InCombatLockdown() then
+        ns.Try(self.ApplySettings, self)   -- ruft UpdateCombo wieder auf, dann passend
+        return
+    end
+    if not shown then cf:Hide(); return end
+    if max ~= cf.max then self:LayoutCombo(max) end
+    local on = (cur >= max) and COMBO_FULL or COMBO_ON
+    if s.comboStyle == "number" then
+        cf.num:SetText(cur)
+        if cur > 0 then cf.num:SetTextColor(on[1], on[2], on[3]) else cf.num:SetTextColor(0.5, 0.5, 0.55) end
+    else
+        for i = 1, max do
+            local c = (i <= cur) and on or COMBO_OFF
+            cf.pips[i].fill:SetColorTexture(c[1], c[2], c[3], 1)
+        end
+    end
+    cf:Show()
+end
+
 function UF:UpdateAuras()
     local s = ns.profile[self.key]
     local unitChanged = self.unitChanged
@@ -817,8 +940,10 @@ function UF:UpdateAll()
     if self.preview then
         ns.Try(self.PreviewUpdate, self)
         ns.Try(self.UpdateOrnament, self)
+        ns.Try(self.UpdateCombo, self)
         return
     end
+    self:Run("UpdateCombo")
     self:Run("UpdateHealth")
     self:Run("UpdatePower")
     self:Run("UpdateName")
@@ -977,8 +1102,37 @@ function UF:ApplySettings()
         aboveGap = math.max(0, infoSize + 4 + iy)
     end
 
-    -- Debuffs unter dem Frame, auf der Portrait-Seite eingerückt
     local auraW = math.max(40, w - overlap)
+
+    -- Combo-Punkte (nur Ziel): über/unter dem Kasten oder daneben, frei versetzbar
+    -- (X + = rechts, Y + = oben). Über/unter dem Kasten rücken Buffs bzw. Debuffs zur Seite,
+    -- aber nur für Klassen mit Combo-Punkten (in der Vorschau immer).
+    if self.combo then
+        self.comboBarW = auraW
+        local _, ch = self:LayoutCombo()
+        -- Platz nur, wenn die Punkte gerade zu sehen sind (UpdateCombo ordnet neu an, sobald sich das ändert)
+        local reserve = self:ComboState() ~= nil
+        self.comboReserved = reserve
+        local cx, cy = s.comboX or 0, s.comboY or 0
+        local cf = self.combo
+        cf:ClearAllPoints()
+        if s.comboPos == "below" then
+            cf:SetPoint("TOPLEFT", self.box, "BOTTOMLEFT", leftIn + cx, -belowGap + cy)
+            if reserve then belowGap = belowGap + ch + 6 + math.max(0, -cy) end
+        elseif s.comboPos == "side" then
+            -- neben dem Kasten, auf der dem Portrait abgewandten Seite
+            if self.portraitRight then
+                cf:SetPoint("RIGHT", self.box, "LEFT", -8 + cx, cy)
+            else
+                cf:SetPoint("LEFT", self.box, "RIGHT", 8 + cx, cy)
+            end
+        else -- "above"
+            cf:SetPoint("BOTTOMLEFT", self.box, "TOPLEFT", leftIn + cx, aboveGap + 4 + cy)
+            if reserve then aboveGap = aboveGap + ch + 6 + math.max(0, cy) end
+        end
+    end
+
+    -- Debuffs unter dem Frame, auf der Portrait-Seite eingerückt
     self.auraW = auraW
     self.auras:ClearAllPoints()
     self.auras:SetWidthPx(auraW)
@@ -1065,12 +1219,13 @@ local function OnEvent(self, event, unit)
     elseif event == "UNIT_LEVEL" or event == "UNIT_FACTION" or event == "UNIT_CLASSIFICATION_CHANGED"
         or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_REGEN_DISABLED" then
         self:Run("UpdateMeta")
-        if event == "UNIT_FACTION" then self:Run("UpdateHealth"); self:Run("UpdatePvP") end
+        if event == "UNIT_FACTION" then self:Run("UpdateHealth"); self:Run("UpdatePvP"); self:Run("UpdateCombo") end
         if event == "UNIT_CLASSIFICATION_CHANGED" then self:Run("UpdateOrnament") end
         if event == "PLAYER_REGEN_ENABLED" then
             -- nach dem Kampf wieder lesbar; kurz danach noch einmal, falls die Sperre nachläuft
             self:Run("UpdateAuras")
             C_Timer.After(1, function() self:Run("UpdateAuras") end)
+            self:Run("UpdateCombo")   -- im Kampf aufgeschobene Neuanordnung nachholen
         end
     else -- PLAYER_TARGET_CHANGED, PLAYER_ENTERING_WORLD
         -- andere Einheit: alte Auren nie stehen lassen
@@ -1328,6 +1483,31 @@ BuildVisuals = function(f, unit)
     f.pvp = mk:CreateTexture(nil, "OVERLAY", nil, 1)
     f.pvp:SetSize(PVP_H, PVP_H)
     f.pvp:Hide()
+
+    -- Combo-Punkte (nur Ziel), über dem Marker; Punkte entstehen in LayoutCombo
+    if f.key == "target" then
+        local cf = CreateFrame("Frame", nil, f)
+        cf:SetFrameLevel(mk:GetFrameLevel() + 1)
+        cf:SetSize(1, 1)
+        cf.pips = {}
+        cf.num = Text(cf, 20, "LEFT")
+        cf.num:SetPoint("LEFT")
+        cf:Hide()
+        f.combo = cf
+        if not f.preview then
+            -- eigene Events des Spielers; nur Combo-Punkte und Gestaltwechsel interessieren
+            local ev = CreateFrame("Frame", nil, f)
+            ev:SetScript("OnEvent", function(_, event, _, ptype)
+                if (event == "UNIT_POWER_UPDATE" or event == "UNIT_POWER_FREQUENT")
+                    and not IsSecret(ptype) and ptype ~= "COMBO_POINTS" then return end
+                f:Run("UpdateCombo")
+            end)
+            for _, e in ipairs({ "UNIT_POWER_UPDATE", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }) do
+                pcall(ev.RegisterUnitEvent, ev, e, "player")
+            end
+            pcall(ev.RegisterEvent, ev, "PLAYER_COMBO_POINTS")   -- ältere Clients
+        end
+    end
 
     -- Debuffs
     f.auras = ns:CreateAuraContainer(f, unit, W, f.isTarget and "target" or "player")
