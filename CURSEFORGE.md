@@ -70,7 +70,7 @@ ForeverUnitFrames ersetzt die Standard-Rahmen für Spieler und Ziel durch schlan
 
 ## Hinweise
 - Das Wiedereinblenden von Blizzards Rahmen wirkt erst nach einem `/reload`.
-- Buffs per Rechtsklick abbrechen geht nur über Blizzards Buffleiste.
+- Buffs am Spieler-Frame lassen sich per Rechtsklick abbrechen.
 
 ---
 

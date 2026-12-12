@@ -97,8 +97,6 @@ local T = {
     ["Showing them again only takes effect after /reload."] = "Wieder einblenden wirkt erst nach /reload.",
     ["Hide Blizzard's buff bar (top right)"] = "Blizzards Buffleiste oben rechts ausblenden",
     ["Hide Blizzard's debuff bar (top right)"] = "Blizzards Debuffleiste oben rechts ausblenden",
-    ["Cancelling buffs with right-click only works via Blizzard's buff bar."] =
-        "Buffs abbrechen per Rechtsklick geht nur über Blizzards Buffleiste.",
     ["Frames locked (uncheck to move them)"] = "Rahmen gesperrt (Haken entfernen zum Verschieben)",
 
     -- Optionen: Spieler / Ziel

@@ -71,7 +71,7 @@ ForeverUnitFrames replaces the default player and target frames with sleek, mode
 ## Notes
 - The settings menu is currently in **German** only.
 - Showing Blizzard's frames again only takes effect after a `/reload`.
-- Cancelling buffs with a right-click only works through Blizzard's buff bar.
+- Right-click a buff on the player frame to cancel it.
 
 ---
 

@@ -319,13 +319,10 @@ local function BuildMain(page)
     local cbDebuffs = Checkbox(page, L["Hide Blizzard's debuff bar (top right)"], { "hideBlizzDebuffs" }, 14, 0)
     cbDebuffs:ClearAllPoints()
     cbDebuffs:SetPoint("TOPLEFT", cbBuffs, "BOTTOMLEFT", 0, -4)
-    local hint2 = Label(page, L["Cancelling buffs with right-click only works via Blizzard's buff bar."], 0, 0, 10)
-    hint2:ClearAllPoints()
-    hint2:SetPoint("TOPLEFT", cbDebuffs, "BOTTOMLEFT", 30, -2)
     if not ns.hasEditMode then
         local lock = Checkbox(page, L["Frames locked (uncheck to move them)"], { "locked" }, 14, 0)
         lock:ClearAllPoints()
-        lock:SetPoint("TOPLEFT", hint2, "BOTTOMLEFT", -30, -8)
+        lock:SetPoint("TOPLEFT", cbDebuffs, "BOTTOMLEFT", 0, -8)
     end
 end
 

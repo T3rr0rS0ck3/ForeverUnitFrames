@@ -69,7 +69,8 @@ end
 -- Ein Icon einrichten (läuft in Blizzards initializeFrame)
 -- style: "debuff" (Typfarbe), "own" (gold), "other" (dunkel), "otherDim" (dunkel, entsättigt)
 ---------------------------------------------------------------------------
-local function InitButton(btn, style, size)
+-- cancelable: Rechtsklick entfernt den Buff (nur eigene Buffs am Spieler-Frame)
+local function InitButton(btn, style, size, cancelable)
     btn.border = btn:CreateTexture(nil, "BACKGROUND")
     btn.border:SetAllPoints(btn)
     if style == "debuff" and PreserveAsset and btn.AddDispelTypeTexture then
@@ -118,6 +119,16 @@ local function InitButton(btn, style, size)
     if btn.SetTooltipAnchorPoint then btn:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT") end
     if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(true) end
     if btn.SetHideTooltipInCombat then btn:SetHideTooltipInCombat(false) end
+    -- Abbrechen per Rechtsklick übernimmt Blizzard selbst (wie in der eigenen Buffleiste):
+    -- das Addon kennt die Aura im Kampf nicht und dürfte CancelUnitBuff dort nicht rufen.
+    -- Blizzard vergleicht mit "<Taste>Up"/"<Taste>Down" und meldet die Klicks selbst an
+    if cancelable and btn.SetCancelAuraButtons then
+        if btn.SetMouseClickEnabled then pcall(btn.SetMouseClickEnabled, btn, true) end
+        local ok, err = pcall(btn.SetCancelAuraButtons, btn, "RightButtonUp")
+        btn.fufCancel = ok and "ok" or tostring(err)
+    elseif cancelable then
+        btn.fufCancel = "no SetCancelAuraButtons"
+    end
 
     PixelUtil.SetSize(btn, size, size)
     btn.fufSize = size
@@ -139,11 +150,12 @@ local GROUPS = {
 local function CreateContainer(parent, kind, sizeFn)
     local c = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
     local effect = (kind == "buffs") and "HELPFUL" or "HARMFUL"
+    local cancelable = (kind == "buffs") and parent.unit == "player"
     c.fufKind, c.fufGroups = kind, GROUPS[kind]
     for _, g in ipairs(c.fufGroups) do
         local style = g.style
         c:AddAuraGroup(g.key, effect, {
-            initializeFrame = function(btn) InitButton(btn, style, sizeFn(g.key)) end,
+            initializeFrame = function(btn) InitButton(btn, style, sizeFn(g.key), cancelable) end,
             sortMethod = SortMethod.Default,
             sortDirection = SortDirection.Normal,
         })
@@ -333,6 +345,11 @@ function ns:DebugAuraContainers(out)
                         end
                     end
                     counts[#counts + 1] = g.key .. "=" .. tostring(n) .. "/" .. shown
+                    -- Rechtsklick-Abbrechen: Ergebnis der Einrichtung am ersten Icon
+                    local first = ok and type(n) == "number" and n > 0 and c:GetAuraGroupFrame(g.key, 1)
+                    if first and first.fufCancel then
+                        out("AuraContainer", unit, kind, g.key, "cancel:", first.fufCancel)
+                    end
                 end
                 local okU, u = pcall(function() return c.GetUnit and c:GetUnit() end)
                 local okE, e = pcall(function() return c.IsEnabled and c:IsEnabled() end)

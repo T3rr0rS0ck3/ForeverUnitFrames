@@ -48,7 +48,7 @@ Settings are also available under **Options → AddOns → ForeverUnitFrames**.
 **Notes**
 - The settings UI is currently in **German** only.
 - Showing Blizzard's frames again only takes effect after `/reload`.
-- Cancelling buffs with a right-click only works through Blizzard's buff bar.
+- Right-click a buff on the player frame to cancel it.
 
 ## Project Structure
 
