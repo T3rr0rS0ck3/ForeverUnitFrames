@@ -226,11 +226,43 @@ local function OnEnter(self)
     GameTooltip:Show()
 end
 
+-- Aktuellen Index eines Buffs suchen: Seit dem letzten Update können Buffs
+-- weggefallen sein, dann stimmt der gemerkte Index nicht mehr.
+local function CurrentBuffIndex(self)
+    local id = self.auraInstanceID
+    if id ~= nil and not IsSecret(id) and AuraAPI.GetAuraDataByIndex then
+        for i = 1, MAX_READ do
+            local ok, a = pcall(AuraAPI.GetAuraDataByIndex, self.unit, i, "HELPFUL")
+            if not ok or type(a) ~= "table" then break end
+            local okEq, same = pcall(function() return a.auraInstanceID == id end)
+            if okEq and same then return i end
+        end
+        return nil   -- Buff ist schon weg
+    end
+    return self.index
+end
+
+-- Rechtsklick entfernt eigene Buffs, wie bei Blizzards Buff-Leiste.
+-- CancelUnitBuff ist für Addons im Kampf gesperrt.
+local function OnMouseUp(self, button)
+    if button ~= "RightButton" or self.sampleName then return end
+    if self.unit ~= "player" or self.filter ~= "HELPFUL" or not CancelUnitBuff then return end
+    if InCombatLockdown() then
+        if UIErrorsFrame and ERR_NOT_IN_COMBAT then
+            UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
+        end
+        return
+    end
+    local index = CurrentBuffIndex(self)
+    if index then pcall(CancelUnitBuff, "player", index, "HELPFUL") end
+end
+
 local function CreateIcon(parent)
     local b = CreateFrame("Frame", nil, parent)
     b:EnableMouse(true)
     b:SetScript("OnEnter", OnEnter)
     b:SetScript("OnLeave", GameTooltip_Hide)
+    b:SetScript("OnMouseUp", OnMouseUp)
 
     -- leuchtender Rand (bannbar)
     b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -1)
