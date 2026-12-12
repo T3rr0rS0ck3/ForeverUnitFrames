@@ -40,6 +40,11 @@ ForeverUnitFrames ersetzt die Standard-Rahmen für Spieler und Ziel durch schlan
 - Am Spieler als rein optische Verzierung
 - Wächst mit der Portraitgröße mit, Versatz frei einstellbar
 
+### Zauberleiste des Ziels
+- Unter oder über dem Ziel-Frame oder frei im Bearbeitungsmodus verschiebbar
+- Symbol, Zaubername, Restzeit, Größe, Textur und Farben einstellbar
+- Nicht unterbrechbare Zauber eigens gefärbt, unterbrochene Zauber kurz rot
+
 ### Combo-Punkte
 - Am Ziel für Schurken und Druiden in Katzengestalt
 - Als Punkte, Rauten, Quadrate, Segmentbalken oder Zahl

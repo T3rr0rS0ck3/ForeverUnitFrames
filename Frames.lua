@@ -11,6 +11,7 @@ local BOX_H    = PAD + HP_H + PAD + PW_H + PAD
 local PORTRAIT = 70    -- Startgröße, je Frame einstellbar
 local P_OVER   = 12    -- so weit ragt das Portrait ohne Versatz in den Kasten hinein
 local TEXT_PAD = 7     -- Abstand der Texte zum Balkenrand
+local GAP_CAST = 4     -- Abstand einer über dem Kasten angehängten Zauberleiste
 -- Grundgröße je Frame: Skalierung 1 entspricht diesem Faktor (Ziel des Ziels ist kleiner)
 local BASE_SCALE = { player = 1, target = 1, targettarget = 0.7 }
 local FLAT     = "Interface\\Buttons\\WHITE8X8"
@@ -1132,6 +1133,22 @@ function UF:ApplySettings()
         end
     end
 
+    -- Zauberleiste (nur Ziel, CastBar.lua): angehängt unter bzw. über dem Kasten.
+    -- Der Platz bleibt immer frei, damit Auren beim Zaubern nicht springen (im Kampf
+    -- ließen sie sich ohnehin nicht verschieben).
+    self.castY = nil
+    if self.key == "target" and ns.CastBarSlot then
+        local pos, need = ns:CastBarSlot()
+        self.castX, self.castW = leftIn, auraW
+        if pos == "below" then
+            self.castY = -belowGap
+            belowGap = belowGap + need
+        elseif pos == "above" then
+            self.castY = aboveGap + GAP_CAST
+            aboveGap = aboveGap + need + GAP_CAST
+        end
+    end
+
     -- Debuffs unter dem Frame, auf der Portrait-Seite eingerückt
     self.auraW = auraW
     self.auras:ClearAllPoints()
@@ -1194,6 +1211,9 @@ function UF:ApplySettings()
         ns:LayoutAuraContainers(self, self.auraW)
     end
     self:UpdateAll()
+    -- Zauberleiste folgt dem Kasten
+    local cb = self.castbar or (self.key == "target" and not self.preview and ns.frames.targetcast)
+    if cb then ns.Try(cb.ApplySettings, cb) end
 end
 
 ---------------------------------------------------------------------------
@@ -1251,6 +1271,7 @@ local function CreateUnitFrame(key, unit, name, previewParent)
         f.key, f.unit, f.isTarget, f.preview = key, unit, (unit ~= "player"), true
         f.portraitRight = (unit == "target")   -- nur das Ziel hat das Portrait rechts
         BuildVisuals(f, unit)
+        if key == "target" and ns.CreateCastBar then f.castbar = ns:CreateCastBar(f, true) end
         return f
     end
 
@@ -1611,12 +1632,13 @@ function ns:CreateFrames()
     ns.frames.player = CreateUnitFrame("player", "player", "ForeverUnitFramesPlayer")
     ns.frames.target = CreateUnitFrame("target", "target", "ForeverUnitFramesTarget")
     ns.frames.targettarget = CreateUnitFrame("targettarget", "targettarget", "ForeverUnitFramesTargetTarget")
+    if ns.CreateCastBar then ns.frames.targetcast = ns:CreateCastBar(ns.frames.target) end
 end
 
 -- Vorschau-Frame für die Einstellungen
 ns.previews = {}
 function ns:CreatePreview(key, parent)
     local f = CreateUnitFrame(key, key, nil, parent)
-    ns.previews[key] = f
+    ns.previews[#ns.previews + 1] = f   -- mehrere Seiten können dieselbe Vorschau zeigen
     return f
 end

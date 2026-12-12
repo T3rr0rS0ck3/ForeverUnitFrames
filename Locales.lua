@@ -72,8 +72,8 @@ local T = {
     ["Flat player and target frames with debuffs"] = "Flache Spieler- und Ziel-Frames mit Debuffs",
     ["Version"] = "Version",
     ["Settings"] = "Einstellungen",
-    ["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target and Profiles. Each frame has its own size, color, texture and portrait there."] =
-        "Links unter ForeverUnitFrames findest du die Seiten Spieler, Ziel, Ziel des Ziels und Profile. Jeder Frame hat dort seine eigene Größe, Farbe, Textur und sein eigenes Portrait.",
+    ["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target, Target cast bar and Profiles. Each frame has its own size, color, texture and portrait there."] =
+        "Links unter ForeverUnitFrames findest du die Seiten Spieler, Ziel, Ziel des Ziels, Zauberleiste (Ziel) und Profile. Jeder Frame hat dort seine eigene Größe, Farbe, Textur und sein eigenes Portrait.",
     ["Moving"] = "Verschieben",
     ["Open Edit Mode via Esc and drag the frames highlighted in blue. When released they snap to the other frame (same height, stacked or mirrored) and, if enabled, to the grid."] =
         "Über Esc den Bearbeitungsmodus öffnen und die blau markierten Frames ziehen. Beim Loslassen rasten sie am anderen Frame ein (gleiche Höhe, untereinander oder spiegelbildlich) und, falls aktiviert, am Raster.",
@@ -194,6 +194,39 @@ local T = {
     ["Below the frame"] = "Unter dem Frame",
     ["Only for rogues and druids in cat form. Empty slots appear on attackable targets."] =
         "Nur für Schurken und Druiden in Katzengestalt. Leere Plätze erscheinen bei angreifbaren Zielen.",
+
+    -- Zauberleiste des Ziels
+    ["Target cast bar"] = "Zauberleiste (Ziel)",
+    ["ForeverUnitFrames: Target cast bar"] = "ForeverUnitFrames: Zauberleiste (Ziel)",
+    ["Fireball"] = "Feuerball",
+    ["Interrupted"] = "Unterbrochen",
+    ["Failed"] = "Fehlgeschlagen",
+    ["Show target cast bar"] = "Zauberleiste des Ziels anzeigen",
+    ["Below the target frame (default)"] = "Unter dem Ziel-Frame (Standard)",
+    ["Above the target frame"] = "Über dem Ziel-Frame",
+    ["Free (move in Edit Mode)"] = "Frei (im Bearbeitungsmodus verschieben)",
+    ["Drag the bar in Edit Mode to place it freely. Attached, the target frame makes room for it."] =
+        "Im Bearbeitungsmodus ziehen, um die Leiste frei zu platzieren. Angehängt macht der Ziel-Frame ihr Platz.",
+    ["Same width as the target frame"] = "Gleiche Breite wie der Ziel-Frame",
+    ["Scale (free only)"] = "Skalierung (nur frei)",
+    ["Offsets apply while the bar is attached. Width applies when it is free or not matched."] =
+        "Der Versatz gilt, solange die Leiste angehängt ist. Die Breite gilt, wenn sie frei steht oder nicht angeglichen ist.",
+    ["Show spell icon"] = "Zaubersymbol anzeigen",
+    ["Icon side"] = "Seite des Symbols",
+    ["Left"] = "Links",
+    ["Right"] = "Rechts",
+    ["Show spell name"] = "Zaubername anzeigen",
+    ["Time"] = "Zeit",
+    ["Remaining (1.2)"] = "Restzeit (1,2)",
+    ["Remaining / total (1.2 / 2.5)"] = "Restzeit / Gesamt (1,2 / 2,5)",
+    ["No time"] = "Keine Zeit",
+    ["Colors"] = "Farben",
+    ["Cast"] = "Zauber",
+    ["Channeled"] = "Kanalisiert",
+    ["Not interruptible"] = "Nicht unterbrechbar",
+    ["Color uninterruptible casts"] = "Nicht unterbrechbare Zauber einfärben",
+    ["The font follows the target frame. Interrupted casts briefly turn red."] =
+        "Die Schrift richtet sich nach dem Ziel-Frame. Unterbrochene Zauber werden kurz rot.",
 
     -- Optionen: Profile
     ["Profiles"] = "Profile",

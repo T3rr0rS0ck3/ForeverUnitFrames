@@ -40,6 +40,11 @@ ForeverUnitFrames replaces the default player and target frames with sleek, mode
 - On the player it's purely decorative
 - Scales with the portrait size, offset freely adjustable
 
+### Target Cast Bar
+- Below or above the target frame, or placed freely in Edit Mode
+- Icon, spell name, remaining time, size, texture and colors adjustable
+- Uninterruptible casts get their own color, interrupted casts briefly turn red
+
 ### Combo Points
 - On the target for rogues and druids in cat form
 - As dots, diamonds, squares, a segmented bar or a number

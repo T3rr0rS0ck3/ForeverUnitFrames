@@ -11,5 +11,6 @@ Locales.lua
 Core.lua
 Auras.lua
 Frames.lua
+CastBar.lua
 AuraContainers.lua
 Options.lua

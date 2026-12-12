@@ -132,6 +132,25 @@ ns.defaults = {
         t.portrait = true
         return t
     end)(),
+    -- Zauberleiste des Ziels (CastBar.lua)
+    targetcast = {
+        enabled = true,
+        anchor = "below",                    -- below | above (am Ziel-Frame) | free
+        matchWidth = true,                   -- angehängt: so breit wie der Ziel-Frame
+        width = 240, height = 16,
+        scale = 1.0,                         -- nur frei stehend; angehängt wie der Ziel-Frame
+        offX = 0, offY = 0,                  -- Versatz, wenn angehängt
+        point = "CENTER", x = 280, y = -300, -- Lage, wenn frei stehend
+        showIcon = true, iconSide = "left",  -- left | right
+        showName = true,
+        timeMode = "remain",                 -- remain | both | none
+        fontSize = 11,
+        barTexture = "Flach", barShade = true,
+        showShield = true,                   -- nicht unterbrechbare Zauber eigens färben
+        castColor    = { r = 1.00, g = 0.70, b = 0.00 },
+        channelColor = { r = 0.30, g = 0.65, b = 1.00 },
+        shieldColor  = { r = 0.55, g = 0.55, b = 0.60 },
+    },
 }
 
 -- Ältere Profile hatten Farbe/Text/Textur für beide Frames gemeinsam: auf beide verteilen

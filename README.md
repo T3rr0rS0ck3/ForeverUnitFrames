@@ -15,6 +15,7 @@ Clean, flat **player and target frames** for World of Warcraft with buffs, debuf
 - **Buffs & debuffs** – filters (own, short, dispellable/stealable), adjustable icon size and count, highlighting of dispellable enemy buffs
 - **Dragon ornament** – Elite, Rare Elite or Boss; matches the target automatically
 - **Combo points** on the target – dots, diamonds, squares, segmented bar or number; above, below or beside the frame with free offset
+- **Target cast bar** – below or above the target frame or free in Edit Mode; icon, spell name, time, texture and colors adjustable; uninterruptible and interrupted casts are marked
 - **Profiles** – any number of profiles, one per character, copy settings between them
 - **Edit Mode support** – move the frames with Blizzard's Edit Mode
 - Optionally hides Blizzard's player/target frames and buff/debuff bars

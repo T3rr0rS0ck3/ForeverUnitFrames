@@ -284,7 +284,7 @@ local function BuildMain(page)
     guide:SetWordWrap(true)
     guide:SetText(table.concat({
         H .. L["Settings"] .. "|r",
-        L["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target and Profiles. Each frame has its own size, color, texture and portrait there."],
+        L["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target, Target cast bar and Profiles. Each frame has its own size, color, texture and portrait there."],
         "",
         H .. L["Moving"] .. "|r",
         L["Open Edit Mode via Esc and drag the frames highlighted in blue. When released they snap to the other frame (same height, stacked or mirrored) and, if enabled, to the grid."],
@@ -596,6 +596,96 @@ local function BuildUnit(page, content, key)
 end
 
 ---------------------------------------------------------------------------
+-- Zauberleiste des Ziels
+---------------------------------------------------------------------------
+-- Farbfeld mit Beschriftung; öffnet den Farbwähler
+local function ColorRow(parent, text, path, x, y)
+    local sw = CreateFrame("Button", nil, parent)
+    sw:SetSize(22, 22)
+    sw:SetPoint("TOPLEFT", x, y)
+    local e = sw:CreateTexture(nil, "BACKGROUND")
+    e:SetAllPoints(); e:SetColorTexture(0, 0, 0, 1)
+    local t = sw:CreateTexture(nil, "ARTWORK")
+    t:SetPoint("TOPLEFT", 2, -2); t:SetPoint("BOTTOMRIGHT", -2, 2)
+    local fs = sw:CreateFontString(nil, "OVERLAY")
+    ns.SetFont(fs, 12, "")
+    fs:SetPoint("LEFT", sw, "RIGHT", 8, 0)
+    fs:SetText(text)
+    sw:SetScript("OnClick", function()
+        OpenColorPicker(Get(path), function() ns:ApplyAll(); Refresh() end)
+    end)
+    refreshers[#refreshers + 1] = function()
+        local c = Get(path)
+        t:SetColorTexture(c.r, c.g, c.b, 1)
+    end
+    return sw
+end
+
+local function BuildCastBar(page, content)
+    BuildPreview(page, "target")
+    local p = CreateFrame("Frame", nil, content)
+    p:SetPoint("TOPLEFT", 0, 0)
+    p:SetPoint("BOTTOMRIGHT")
+    local LX, R, K = 16, 320, "targetcast"
+
+    -- linke Spalte: Lage und Größe
+    Section(p, L["General"], LX, -4)
+    Checkbox(p, L["Show target cast bar"], { K, "enabled" }, LX - 2, -28)
+    OptionDropdown(p, L["Position"], { K, "anchor" }, {
+        { "below", L["Below the target frame (default)"] },
+        { "above", L["Above the target frame"] },
+        { "free",  L["Free (move in Edit Mode)"] },
+    }, LX, -60)
+    local hint = Label(p, L["Drag the bar in Edit Mode to place it freely. Attached, the target frame makes room for it."], LX, -110, 10)
+    hint:SetWidth(R - LX - 24)
+    hint:SetWordWrap(true)
+
+    Checkbox(p, L["Same width as the target frame"], { K, "matchWidth" }, LX - 2, -150)
+    Slider(p, L["Width"], { K, "width" }, 80, 500, 5, LX, -182, "%d px")
+    Slider(p, L["Height"], { K, "height" }, 8, 40, 1, LX, -228, "%d px")
+    Slider(p, L["Scale (free only)"], { K, "scale" }, 0.5, 2.0, 0.05, LX, -274)
+    Slider(p, L["Offset X (+ = right)"], { K, "offX" }, -150, 150, 1, LX, -320, "%d")
+    Slider(p, L["Offset Y (+ = upward)"], { K, "offY" }, -100, 100, 1, LX, -366, "%d")
+    local hint2 = Label(p, L["Offsets apply while the bar is attached. Width applies when it is free or not matched."], LX, -412, 10)
+    hint2:SetWidth(R - LX - 24)
+    hint2:SetWordWrap(true)
+
+    -- rechte Spalte: Anzeige und Farben
+    Section(p, L["Display"], R, -4)
+    Checkbox(p, L["Show spell icon"], { K, "showIcon" }, R - 2, -28)
+    OptionDropdown(p, L["Icon side"], { K, "iconSide" }, {
+        { "left", L["Left"] }, { "right", L["Right"] },
+    }, R, -60)
+    Checkbox(p, L["Show spell name"], { K, "showName" }, R - 2, -110)
+    OptionDropdown(p, L["Time"], { K, "timeMode" }, {
+        { "remain", L["Remaining (1.2)"] },
+        { "both", L["Remaining / total (1.2 / 2.5)"] },
+        { "none", L["No time"] },
+    }, R, -142)
+    Slider(p, L["Text size"], { K, "fontSize" }, 8, 20, 1, R, -196, "%d px")
+    Dropdown(p, L["Texture"], R, -242, 220,
+        function()
+            local o = {}
+            for _, t in ipairs(ns:GetBarTextures()) do
+                o[#o + 1] = { t[1], t[3] or t[1]:match("([^\\/]+)$") or t[1] }
+            end
+            return o
+        end,
+        function() return ns.profile[K].barTexture end,
+        function(v) ns.profile[K].barTexture = v; ns:ApplyAll() end)
+    Checkbox(p, L["Shading (dark lower half)"], { K, "barShade" }, R - 2, -292)
+
+    Section(p, L["Colors"], R, -336)
+    ColorRow(p, L["Cast"], { K, "castColor" }, R, -362)
+    ColorRow(p, L["Channeled"], { K, "channelColor" }, R, -390)
+    ColorRow(p, L["Not interruptible"], { K, "shieldColor" }, R, -418)
+    Checkbox(p, L["Color uninterruptible casts"], { K, "showShield" }, R - 2, -446)
+    local hint3 = Label(p, L["The font follows the target frame. Interrupted casts briefly turn red."], R, -478, 10)
+    hint3:SetWidth(260)
+    hint3:SetWordWrap(true)
+end
+
+---------------------------------------------------------------------------
 -- Profile
 ---------------------------------------------------------------------------
 local function BuildProfiles(p)
@@ -673,6 +763,8 @@ function ns:CreateOptions()
     BuildUnit(target, targetC, "target")
     local tot, totC = NewPage(L["Target of Target"], 1260, -36 - PREVIEW_H)
     BuildUnit(tot, totC, "targettarget")
+    local cast, castC = NewPage(L["Target cast bar"], 560, -36 - PREVIEW_H)
+    BuildCastBar(cast, castC)
     local prof, profC = NewPage(L["Profiles"])
     BuildProfiles(profC)
 
@@ -681,6 +773,7 @@ function ns:CreateOptions()
         Settings.RegisterCanvasLayoutSubcategory(cat, player, L["Player"])
         Settings.RegisterCanvasLayoutSubcategory(cat, target, L["Target"])
         Settings.RegisterCanvasLayoutSubcategory(cat, tot, L["Target of Target"])
+        Settings.RegisterCanvasLayoutSubcategory(cat, cast, L["Target cast bar"])
         Settings.RegisterCanvasLayoutSubcategory(cat, prof, L["Profiles"])
         Settings.RegisterAddOnCategory(cat)
         ns.settingsCategory = cat
@@ -689,8 +782,9 @@ function ns:CreateOptions()
         player.name, player.parent = L["Player"], "ForeverUnitFrames"
         target.name, target.parent = L["Target"], "ForeverUnitFrames"
         tot.name, tot.parent = L["Target of Target"], "ForeverUnitFrames"
+        cast.name, cast.parent = L["Target cast bar"], "ForeverUnitFrames"
         prof.name, prof.parent = L["Profiles"], "ForeverUnitFrames"
-        for _, pg in ipairs({ main, player, target, tot, prof }) do InterfaceOptions_AddCategory(pg) end
+        for _, pg in ipairs({ main, player, target, tot, cast, prof }) do InterfaceOptions_AddCategory(pg) end
         ns.legacyPanel = main
     end
 end
