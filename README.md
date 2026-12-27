@@ -8,17 +8,19 @@ Clean, flat **player and target frames** for World of Warcraft with buffs, debuf
 
 ## Features
 
-- **Separate player, target and target-of-target frames** – own scale, bar sizes, colors, texture and portrait for each
+- **Separate player, target, target-of-target and focus frames** – own scale, bar sizes, colors, texture and portrait for each
 - **Health bars** – class color, by health or custom color; four text modes; built-in textures plus everything from [LibSharedMedia](https://www.curseforge.com/wow/addons/libsharedmedia-3-0)
 - **Fonts and info line** – pick a font (built-in or LibSharedMedia) and outline per frame; move, resize or trim the level/class line and choose where the level appears
 - **Portraits** in six shapes (round, rounded, square, diamond, hexagon, octagon) with adjustable size and position
 - **Buffs & debuffs** – filters (own, short, dispellable/stealable), adjustable icon size and count, highlighting of dispellable enemy buffs
 - **Dragon ornament** – Elite, Rare Elite or Boss; matches the target automatically
 - **Combo points** on the target – dots, diamonds, squares, segmented bar or number; above, below or beside the frame with free offset
-- **Target cast bar** – below or above the target frame or free in Edit Mode; icon, spell name, time, texture and colors adjustable; uninterruptible and interrupted casts are marked
+- **Cast bars** for player, target, target of target and focus – each below or above its frame or free in Edit Mode; the player bar can replace Blizzard's; icon, spell name, time, texture and colors adjustable; uninterruptible and interrupted casts are marked
 - **Profiles** – any number of profiles, one per character, copy settings between them
 - **Edit Mode support** – move the frames with Blizzard's Edit Mode
-- Optionally hides Blizzard's player/target frames and buff/debuff bars
+- **Visibility per frame** – hide in or out of combat or always, show or hide in groups and raids, fade with adjustable opacity, reveal on mouseover
+- **Shift + left-click** on a frame sets the focus
+- Optionally hides Blizzard's player/target/focus frames and buff/debuff bars
 
 ![Portrait shapes](Images/portraits_en.png)
 

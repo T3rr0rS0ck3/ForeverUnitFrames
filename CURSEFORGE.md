@@ -9,9 +9,11 @@ ForeverUnitFrames ersetzt die Standard-Rahmen für Spieler und Ziel durch schlan
 ## Features
 
 ### Frames
-- Eigene Frames für **Spieler**, **Ziel** und **Ziel des Ziels**, jeweils mit eigener Skalierung, Balkengröße und Optik
+- Eigene Frames für **Spieler**, **Ziel**, **Ziel des Ziels** und **Fokus**, jeweils mit eigener Skalierung, Balkengröße und Optik
 - Verschieben über Blizzards **Bearbeitungsmodus** (`/ff unlock`)
-- Blizzards Spieler-/Zielrahmen werden auf Wunsch ausgeblendet
+- Pro Frame ausblendbar: im Kampf, außerhalb des Kampfes oder immer, eigene Regel für Gruppe und Schlachtzug, mit Transparenz und Einblenden bei Mouseover
+- **Shift + Linksklick** auf einen Frame setzt den Fokus
+- Blizzards Spieler-, Ziel- und Fokusrahmen werden auf Wunsch ausgeblendet
 - Optional lassen sich auch Blizzards Buff- und Debuffleiste oben rechts ausblenden
 
 ### Lebensbalken
@@ -40,8 +42,10 @@ ForeverUnitFrames ersetzt die Standard-Rahmen für Spieler und Ziel durch schlan
 - Am Spieler als rein optische Verzierung
 - Wächst mit der Portraitgröße mit, Versatz frei einstellbar
 
-### Zauberleiste des Ziels
-- Unter oder über dem Ziel-Frame oder frei im Bearbeitungsmodus verschiebbar
+### Zauberleisten
+- Für Spieler, Ziel, Ziel des Ziels und Fokus, jede mit eigenen Einstellungen
+- Unter oder über ihrem Frame oder frei im Bearbeitungsmodus verschiebbar
+- Die eigene Leiste kann Blizzards Zauberleiste ersetzen
 - Symbol, Zaubername, Restzeit, Größe, Textur und Farben einstellbar
 - Nicht unterbrechbare Zauber eigens gefärbt, unterbrochene Zauber kurz rot
 

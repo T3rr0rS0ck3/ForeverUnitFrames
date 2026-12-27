@@ -13,7 +13,7 @@ local P_OVER   = 12    -- so weit ragt das Portrait ohne Versatz in den Kasten h
 local TEXT_PAD = 7     -- Abstand der Texte zum Balkenrand
 local GAP_CAST = 4     -- Abstand einer über dem Kasten angehängten Zauberleiste
 -- Grundgröße je Frame: Skalierung 1 entspricht diesem Faktor (Ziel des Ziels ist kleiner)
-local BASE_SCALE = { player = 1, target = 1, targettarget = 0.7 }
+local BASE_SCALE = { player = 1, target = 1, targettarget = 0.7, focus = 0.85 }
 local FLAT     = "Interface\\Buttons\\WHITE8X8"
 local MASK     = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local MEDIA    = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
@@ -36,11 +36,12 @@ local REACTION = {
 }
 -- Anzeigenamen der Frames (Platzhalter ohne Einheit, Markierung im Bearbeitungsmodus)
 local FRAME_LABEL = {
-    player = L["Player"], target = L["Target"], targettarget = L["Target of Target"],
+    player = L["Player"], target = L["Target"], targettarget = L["Target of Target"], focus = L["Focus"],
 }
 local MOVE_LABEL = {
     player = L["ForeverUnitFrames: Player"], target = L["ForeverUnitFrames: Target"],
     targettarget = L["ForeverUnitFrames: Target of Target"],
+    focus = L["ForeverUnitFrames: Focus"],
 }
 
 local CLASSIFICATION = {
@@ -770,6 +771,19 @@ local SAMPLE = {
             { name = L["Shadow Word: Pain"], icon = ICON .. "Spell_Shadow_ShadowWordPain", own = false, duration = 18, rem = 11, dispelName = "Magic" },
         },
     },
+    -- Fokus: ein feindlicher Zauberwirker, den man unterbrechen will
+    focus = {
+        name = L["Shadowcaller Vex"], level = 61, pct = 0.48, power = 0.70, powerToken = "MANA",
+        classification = L["Elite"], ctype = L["Humanoid"],
+        portraitIcon = ICON .. "INV_Misc_Head_Undead_01",
+        buffs = {
+            { name = L["Mage Armor"], icon = ICON .. "Spell_Frost_FrostArmor02", own = false, duration = 1800, rem = 1200, dispelName = "Magic", isStealable = true },
+        },
+        debuffs = {
+            { name = L["Faerie Fire"], icon = ICON .. "Spell_Nature_FaerieFire", own = true, duration = 40, rem = 18, dispelName = "Magic" },
+            { name = L["Shadow Word: Pain"], icon = ICON .. "Spell_Shadow_ShadowWordPain", own = false, duration = 18, rem = 9, dispelName = "Magic" },
+        },
+    },
     -- Ziel des Ziels: der Gegner hat dich im Visier (Name und Level vom eigenen Charakter)
     targettarget = {
         pct = 0.54, power = 0.40, powerToken = "MANA", friendly = true,
@@ -1133,12 +1147,12 @@ function UF:ApplySettings()
         end
     end
 
-    -- Zauberleiste (nur Ziel, CastBar.lua): angehängt unter bzw. über dem Kasten.
+    -- Zauberleiste (CastBar.lua): angehängt unter bzw. über dem Kasten.
     -- Der Platz bleibt immer frei, damit Auren beim Zaubern nicht springen (im Kampf
     -- ließen sie sich ohnehin nicht verschieben).
     self.castY = nil
-    if self.key == "target" and ns.CastBarSlot then
-        local pos, need = ns:CastBarSlot()
+    if ns.CastBarSlot then
+        local pos, need = ns:CastBarSlot(self.key)
         self.castX, self.castW = leftIn, auraW
         if pos == "below" then
             self.castY = -belowGap
@@ -1198,13 +1212,11 @@ function UF:ApplySettings()
     -- Sichtbarkeit / Verschieben
     local locked = not ns:IsUnlocked()
     self.moveOverlay:SetShown(not locked and not self.preview)
-    if self.isTarget and not self.preview then
-        if locked then
-            RegisterUnitWatch(self)
-        else
-            UnregisterUnitWatch(self)
-            self:Show()
-        end
+    if not self.preview then
+        self:ApplyVisibility(locked)
+        -- Shift + Linksklick: Fokus setzen (am Fokus-Frame: Fokus löschen)
+        local shiftFocus = ns.profile.shiftFocus and (self.key == "focus" and "clearfocus" or "focus") or nil
+        self:SetAttribute("shift-type1", shiftFocus)
     end
     -- Blizzards AuraContainer an dieselben Stellen wie die eigenen Icons legen
     if not self.preview and ns.EnsureAuraContainers and ns:EnsureAuraContainers(self) then
@@ -1212,8 +1224,81 @@ function UF:ApplySettings()
     end
     self:UpdateAll()
     -- Zauberleiste folgt dem Kasten
-    local cb = self.castbar or (self.key == "target" and not self.preview and ns.frames.targetcast)
+    local cb = self.castbar or (not self.preview and ns.CAST_KEYS and ns.frames[ns.CAST_KEYS[self.key]])
     if cb then ns.Try(cb.ApplySettings, cb) end
+end
+
+-- Sichtbarkeit über einen sicheren State-Driver: wechselt auch im Kampf.
+-- Zustände: show (normal), hide (versteckt), fade (ausgeblendet, aber noch da:
+-- durchscheinend und/oder per Mouseover einblendbar, daher nicht wirklich versteckt).
+-- Ziel / Ziel des Ziels nur, wenn die Einheit existiert; dazu die Kampf-Einstellung.
+-- Nur außerhalb des Kampfes aufrufen (wie ApplySettings).
+local VIS_SNIPPET = [[
+    if newstate == "hide" then
+        self:Hide()
+    else
+        self:Show()
+    end
+]]
+
+function UF:ApplyVisibility(locked)
+    UnregisterUnitWatch(self)
+    if not locked then
+        -- Bearbeitungsmodus: immer zeigen, damit sich der Frame ziehen lässt
+        UnregisterStateDriver(self, "ffvis")
+        self:SetAttribute("state-ffvis", "show")
+        self:Show()
+        self:UpdateFade()
+        return
+    end
+    local s = ns.profile[self.key]
+    -- ausgeblendet = "fade", wenn der Frame dabei noch zu sehen oder zu finden sein soll
+    local off = (s.hideMouseover or (s.hideAlpha or 0) > 0) and "fade" or "hide"
+    -- erst prüfen, ob es die Einheit gibt; sonst würde "fade" einen leeren Frame zeigen
+    local cond = self.isTarget and ("[@" .. self.unit .. ",noexists] hide; ") or ""
+    -- in Gruppe oder Schlachtzug: fest zeigen bzw. ausblenden, vor der Kampf-Regel.
+    -- Ausblenden wie sonst auch: mit Transparenz und Mouseover, falls eingestellt
+    if s.groupMode == "show" then
+        cond = cond .. "[group] show; "
+    elseif s.groupMode == "hide" then
+        cond = cond .. "[group] " .. off .. "; "
+    end
+    if s.hideIn == "always" then
+        cond = cond .. off
+    else
+        if s.hideIn == "combat" then
+            cond = cond .. "[combat] " .. off .. "; "
+        elseif s.hideIn == "nocombat" then
+            cond = cond .. "[nocombat] " .. off .. "; "
+        end
+        cond = cond .. "show"
+    end
+    RegisterStateDriver(self, "ffvis", cond)
+    self:UpdateFade()
+end
+
+-- Deckkraft je nach Zustand und Mauszeiger; SetAlpha ist auch im Kampf erlaubt
+function UF:UpdateFade()
+    local faded = false
+    if ns:IsUnlocked() then
+        self:SetAlpha(1)
+    elseif self:GetAttribute("state-ffvis") == "fade" then
+        local s = ns.profile[self.key]
+        if s.hideMouseover and self:IsVisible() and self:IsMouseOver() then
+            self:SetAlpha(1)
+        else
+            self:SetAlpha(s.hideAlpha or 0)
+            faded = true
+        end
+    else
+        self:SetAlpha(1)
+    end
+    -- Zauberleiste des Frames blendet mit aus
+    if faded ~= self.faded then
+        self.faded = faded
+        local cb = ns.CAST_KEYS and ns.frames[ns.CAST_KEYS[self.key]]
+        if cb and cb.Refresh then ns.Try(cb.Refresh, cb) end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -1247,7 +1332,7 @@ local function OnEvent(self, event, unit)
             C_Timer.After(1, function() self:Run("UpdateAuras") end)
             self:Run("UpdateCombo")   -- im Kampf aufgeschobene Neuanordnung nachholen
         end
-    else -- PLAYER_TARGET_CHANGED, PLAYER_ENTERING_WORLD
+    else -- PLAYER_TARGET_CHANGED, PLAYER_FOCUS_CHANGED, PLAYER_ENTERING_WORLD
         -- andere Einheit: alte Auren nie stehen lassen
         self.unitChanged = true
         if self.auras then self.auras:Invalidate() end
@@ -1269,16 +1354,27 @@ local function CreateUnitFrame(key, unit, name, previewParent)
         local f = CreateFrame("Frame", nil, previewParent)
         for k, v in pairs(UF) do f[k] = v end
         f.key, f.unit, f.isTarget, f.preview = key, unit, (unit ~= "player"), true
-        f.portraitRight = (unit == "target")   -- nur das Ziel hat das Portrait rechts
+        f.portraitRight = (unit == "target" or unit == "focus")   -- Ziel und Fokus haben das Portrait rechts
         BuildVisuals(f, unit)
-        if key == "target" and ns.CreateCastBar then f.castbar = ns:CreateCastBar(f, true) end
+        if ns.CreateCastBar then f.castbar = ns:CreateCastBar(f, true) end
         return f
     end
 
-    local f = CreateFrame("Button", name, UIParent, "SecureUnitButtonTemplate")
+    local f = CreateFrame("Button", name, UIParent, "SecureUnitButtonTemplate, SecureHandlerStateTemplate")
     for k, v in pairs(UF) do f[k] = v end
     f.key, f.unit, f.isTarget = key, unit, (unit ~= "player")
-    f.portraitRight = (unit == "target")   -- Ziel des Ziels ist angeordnet wie der Spieler
+    f:SetAttribute("_onstate-ffvis", VIS_SNIPPET)
+    -- Wächter (eigener Frame, damit er keine Skripte des Unit-Frames überschreibt):
+    -- prüft Zustand und Mauszeiger für Transparenz und Mouseover
+    local watch = CreateFrame("Frame", nil, UIParent)
+    watch.elapsed = 0
+    watch:SetScript("OnUpdate", function(w, el)
+        w.elapsed = w.elapsed + el
+        if w.elapsed < 0.1 then return end
+        w.elapsed = 0
+        f:UpdateFade()
+    end)
+    f.portraitRight = (unit == "target" or unit == "focus")   -- Ziel des Ziels ist wie der Spieler angeordnet
 
     f:SetAttribute("unit", unit)
     f:SetAttribute("type1", "target")
@@ -1315,7 +1411,10 @@ local function CreateUnitFrame(key, unit, name, previewParent)
     f:RegisterEvent("RAID_TARGET_UPDATE")
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
     f:RegisterEvent("PLAYER_REGEN_ENABLED")   -- nach dem Kampf Auren neu lesen
-    if f.isTarget then
+    if unit == "focus" then
+        -- anderer Fokus: wie ein Zielwechsel behandeln (manche Clients kennen das Event nicht)
+        pcall(f.RegisterEvent, f, "PLAYER_FOCUS_CHANGED")
+    elseif f.isTarget then
         f:RegisterEvent("PLAYER_TARGET_CHANGED")
     else
         f:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -1632,7 +1731,12 @@ function ns:CreateFrames()
     ns.frames.player = CreateUnitFrame("player", "player", "ForeverUnitFramesPlayer")
     ns.frames.target = CreateUnitFrame("target", "target", "ForeverUnitFramesTarget")
     ns.frames.targettarget = CreateUnitFrame("targettarget", "targettarget", "ForeverUnitFramesTargetTarget")
-    if ns.CreateCastBar then ns.frames.targetcast = ns:CreateCastBar(ns.frames.target) end
+    ns.frames.focus = CreateUnitFrame("focus", "focus", "ForeverUnitFramesFocus")
+    if ns.CreateCastBar then
+        for hostKey, castKey in pairs(ns.CAST_KEYS) do
+            ns.frames[castKey] = ns:CreateCastBar(ns.frames[hostKey])
+        end
+    end
 end
 
 -- Vorschau-Frame für die Einstellungen

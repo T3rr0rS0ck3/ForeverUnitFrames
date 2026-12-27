@@ -1,5 +1,5 @@
--- ForeverUnitFrames: Zauberleiste des Ziels
--- Hängt unter bzw. über dem Ziel-Frame (der Frame macht dann Platz) oder steht frei
+-- ForeverUnitFrames: Zauberleisten für Spieler, Ziel und Ziel des Ziels
+-- Jede hängt unter bzw. über ihrem Frame (der Frame macht dann Platz) oder steht frei
 -- und lässt sich im Bearbeitungsmodus verschieben. Kein geschützter Frame: Zeigen,
 -- Füllen und Ausblenden gehen auch im Kampf.
 local _, ns = ...
@@ -25,9 +25,18 @@ local function SafeCall(fn, ...)
     if ok then return r end
 end
 
--- Platz, den die angehängte Leiste am Ziel-Frame braucht: Lage und Höhe in dessen Einheiten
-function ns:CastBarSlot()
-    local s = ns.profile.targetcast
+-- Frame → Schlüssel seiner Zauberleiste im Profil, globaler Name, Titel im Bearbeitungsmodus
+ns.CAST_KEYS = { player = "playercast", target = "targetcast", targettarget = "totcast", focus = "focuscast" }
+local CAST_INFO = {
+    player       = { name = "ForeverUnitFramesPlayerCastBar",       title = "Player cast bar" },
+    target       = { name = "ForeverUnitFramesTargetCastBar",       title = "Target cast bar" },
+    targettarget = { name = "ForeverUnitFramesTargetTargetCastBar", title = "Target of Target cast bar" },
+    focus        = { name = "ForeverUnitFramesFocusCastBar",        title = "Focus cast bar" },
+}
+
+-- Platz, den die angehängte Leiste am Frame braucht: Lage und Höhe in dessen Einheiten
+function ns:CastBarSlot(hostKey)
+    local s = ns.profile[ns.CAST_KEYS[hostKey] or ""]
     if not s or not s.enabled or s.anchor == "free" then return nil, 0 end
     return s.anchor, (s.height or 16) + GAP + 2
 end
@@ -38,12 +47,12 @@ local CB = {}
 -- Aussehen und Lage
 ---------------------------------------------------------------------------
 function CB:Position()
-    local s, host = ns.profile.targetcast, self.host
+    local s, host = ns.profile[self.key], self.host
     local attached = s.anchor ~= "free" and host and host.castY
     local width = s.width or 240
     self:ClearAllPoints()
     if attached then
-        -- gleiche Größe wie der Ziel-Frame (die Vorschau erbt sie als Kind des Frames)
+        -- gleiche Größe wie der Frame (die Vorschau erbt sie als Kind des Frames)
         self:SetScale(self.preview and 1 or host:GetScale())
         if s.matchWidth and host.castW then width = host.castW end
         local x, y = (host.castX or 0) + (s.offX or 0), host.castY + (s.offY or 0)
@@ -53,7 +62,7 @@ function CB:Position()
             self:SetPoint("TOPLEFT", host.box, "BOTTOMLEFT", x, y)
         end
     elseif self.preview then
-        -- Vorschau: frei stehende Leiste einfach unter den Ziel-Frame setzen
+        -- Vorschau: frei stehende Leiste einfach unter den Frame setzen
         self:SetScale(math.max(0.5, s.scale or 1) / math.max(0.1, host:GetScale()))
         self:SetPoint("TOP", host.box, "BOTTOM", 0, -78)
     else
@@ -64,7 +73,7 @@ function CB:Position()
 end
 
 function CB:Layout(width)
-    local s = ns.profile.targetcast
+    local s = ns.profile[self.key]
     local h = math.max(6, s.height or 16)
     width = math.max(40, math.floor(width + 0.5))
     self:SetSize(width, h)
@@ -97,8 +106,8 @@ function CB:Layout(width)
     self.spark:SetPoint("CENTER", fill, "RIGHT", 0, 0)
     self.spark:SetSize(16, h * 2.2)
 
-    -- Schrift wie am Ziel-Frame
-    local t = ns.profile.target
+    -- Schrift wie an ihrem Frame
+    local t = ns.profile[self.host.key]
     local file, outline = ns:GetFontPath(t.font), t.fontOutline or ""
     local size = s.fontSize or 11
     ns.SetFont(self.text, size, outline, file)
@@ -108,7 +117,7 @@ function CB:Layout(width)
 end
 
 function CB:SetColor(kind)
-    local s = ns.profile.targetcast
+    local s = ns.profile[self.key]
     local c
     if kind == "fail" then
         self.bar:SetStatusBarColor(FAIL_COLOR[1], FAIL_COLOR[2], FAIL_COLOR[3])
@@ -127,7 +136,7 @@ end
 function CB:ApplySettings()
     self:Position()
     local unlocked = not self.preview and ns:IsUnlocked()
-    self.moveOverlay:SetShown(unlocked and ns.profile.targetcast.enabled)
+    self.moveOverlay:SetShown(unlocked and ns.profile[self.key].enabled)
     self:EnableMouse(unlocked)
     self:UpdateAll()
 end
@@ -144,7 +153,7 @@ end
 -- Beispiel (Vorschau und Bearbeitungsmodus)
 ---------------------------------------------------------------------------
 function CB:ShowSample(animated)
-    local s = ns.profile.targetcast
+    local s = ns.profile[self.key]
     if not s.enabled then
         self.sample = nil
         self:SetScript("OnUpdate", nil)
@@ -154,7 +163,7 @@ function CB:ShowSample(animated)
     self.state, self.secret = nil, nil
     self.sample = true
     self.icon:SetTexture(SAMPLE_ICON)
-    self.text:SetText(self.preview and L["Fireball"] or L["Target cast bar"])
+    self.text:SetText(self.preview and L["Fireball"] or L[CAST_INFO[self.host.key].title])
     self:SetColor("cast")
     self.bar:SetMinMaxValues(0, SAMPLE_TIME)
     self:SetAlpha(1)
@@ -174,7 +183,7 @@ end
 -- Echte Zauber
 ---------------------------------------------------------------------------
 function CB:SetTime(remain, total)
-    local mode = ns.profile.targetcast.timeMode
+    local mode = ns.profile[self.key].timeMode
     if mode == "both" and total then
         self.time:SetFormattedText("%.1f / %.1f", math.max(0, remain), total)
     else
@@ -242,10 +251,20 @@ function CB:ReadCast()
     return false
 end
 
+-- Zaubert die Einheit gerade? Geheime Namen zählen als ja
+function CB:IsCasting()
+    local unit = self.unit
+    local ok, name = pcall(UnitCastingInfo, unit)
+    if ok and (IsSecret(name) or name) then return true end
+    ok, name = pcall(UnitChannelInfo or function() end, unit)
+    return ok and (IsSecret(name) or name) and true or false
+end
+
 function CB:Refresh()
-    local s = ns.profile.targetcast
+    local s = ns.profile[self.key]
     self.sample = nil
-    if not s.enabled then
+    -- Frame ausgeblendet (keine Einheit oder Sichtbarkeits-Einstellung): Leiste auch
+    if not s.enabled or (self.host and (not self.host:IsShown() or self.host.faded)) then
         self.state = nil
         self:SetScript("OnUpdate", nil)
         self:Hide()
@@ -312,7 +331,7 @@ function CB:OnUpdate()
             -- geheime Werte nicht vergleichen, nur weiterreichen
             if IsSecret(remain) or remain then
                 local total = d.GetTotalDuration and SafeCall(d.GetTotalDuration, d)
-                if ns.profile.targetcast.timeMode == "both" and (IsSecret(total) or total) then
+                if ns.profile[self.key].timeMode == "both" and (IsSecret(total) or total) then
                     SafeCall(self.time.SetFormattedText, self.time, "%.1f / %.1f", remain, total)
                 else
                     SafeCall(self.time.SetFormattedText, self.time, "%.1f", remain)
@@ -348,12 +367,18 @@ end
 local function OnEvent(self, event)
     if event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
         self:Finish()
-    elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
-        self:Finish(INTERRUPTED or L["Interrupted"])
-    elseif event == "UNIT_SPELLCAST_FAILED" then
-        if self.state == "cast" then self:Finish(FAILED or L["Failed"]) end
-    elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
-        -- anderes Ziel: Reste des alten Zaubers sofort weg
+    elseif event == "UNIT_SPELLCAST_INTERRUPTED" or event == "UNIT_SPELLCAST_FAILED" then
+        -- Fehlschlag eines anderen Zaubers (z. B. Taste gedrückt, während man schon zaubert):
+        -- der laufende Zauber geht weiter
+        if self:IsCasting() then return end
+        if event == "UNIT_SPELLCAST_INTERRUPTED" then
+            self:Finish(INTERRUPTED or L["Interrupted"])
+        elseif self.state == "cast" then
+            self:Finish(FAILED or L["Failed"])
+        end
+    elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED"
+        or event == "PLAYER_ENTERING_WORLD" or event == "UNIT_TARGET" then
+        -- andere Einheit: Reste des alten Zaubers sofort weg
         self.state = nil
         self:SetAlpha(1)
         self:Refresh()
@@ -365,11 +390,27 @@ end
 ---------------------------------------------------------------------------
 -- Aufbau
 ---------------------------------------------------------------------------
--- host: Ziel-Frame (bzw. dessen Vorschau), an dem die Leiste hängen kann
+-- Ziel des Ziels: der Client schickt dafür keine Zauber-Events, also regelmäßig nachfragen
+local function PollOnUpdate(w, el)
+    w.elapsed = w.elapsed + el
+    if w.elapsed < 0.15 then return end
+    w.elapsed = 0
+    local f = w.bar
+    if not ns.profile[f.key].enabled or not f.host:IsShown() then return end
+    local casting = f:IsCasting()
+    if f.state == "cast" or f.state == "channel" then
+        if not casting then f:Finish() end
+    elseif casting and f.state == nil then
+        f:Refresh()
+    end
+end
+
+-- host: Frame (bzw. dessen Vorschau), an dem die Leiste hängen kann
 function ns:CreateCastBar(host, preview)
-    local f = CreateFrame("Frame", not preview and "ForeverUnitFramesTargetCastBar" or nil, preview and host or UIParent)
+    local info = CAST_INFO[host.key]
+    local f = CreateFrame("Frame", not preview and info.name or nil, preview and host or UIParent)
     for k, v in pairs(CB) do f[k] = v end
-    f.key, f.unit, f.host, f.preview = "targetcast", "target", host, preview
+    f.key, f.unit, f.host, f.preview = ns.CAST_KEYS[host.key], host.unit, host, preview
     f:SetSize(240, 16)
     f:SetFrameStrata(preview and host:GetFrameStrata() or "MEDIUM")
     if preview then f:SetFrameLevel(host:GetFrameLevel() + 20) end
@@ -455,7 +496,7 @@ function ns:CreateCastBar(host, preview)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         self:SetUserPlaced(false)
-        local s = ns.profile.targetcast
+        local s = ns.profile[self.key]
         if s.anchor ~= "free" then
             s.anchor = "free"
             s.scale = self:GetScale()
@@ -470,10 +511,32 @@ function ns:CreateCastBar(host, preview)
         "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
         "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP",
         "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
-        pcall(f.RegisterUnitEvent, f, ev, "target")
+        pcall(f.RegisterUnitEvent, f, ev, f.unit)
     end
-    f:RegisterEvent("PLAYER_TARGET_CHANGED")
+    if f.unit == "focus" then
+        pcall(f.RegisterEvent, f, "PLAYER_FOCUS_CHANGED")
+    elseif f.unit ~= "player" then
+        f:RegisterEvent("PLAYER_TARGET_CHANGED")
+    end
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
     f:SetScript("OnEvent", OnEvent)
+    if f.unit == "targettarget" then
+        -- das Ziel wechselt sein Ziel; Zauber selbst werden abgefragt
+        pcall(f.RegisterUnitEvent, f, "UNIT_TARGET", "target")
+        local w = CreateFrame("Frame", nil, UIParent)
+        w.bar, w.elapsed = f, 0
+        w:SetScript("OnUpdate", PollOnUpdate)
+    end
+
+    -- Der Frame wird per State-Driver ein- und ausgeblendet (auch im Kampf):
+    -- die Leiste folgt ihm, auch wenn sie frei steht
+    if not preview and host then
+        host:HookScript("OnShow", function() f:Refresh() end)
+        host:HookScript("OnHide", function()
+            f.state = nil
+            f:SetScript("OnUpdate", nil)
+            f:Hide()
+        end)
+    end
     return f
 end

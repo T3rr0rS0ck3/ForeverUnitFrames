@@ -9,9 +9,11 @@ ForeverUnitFrames replaces the default player and target frames with sleek, mode
 ## Features
 
 ### Frames
-- Separate frames for **player**, **target** and **target of target**, each with its own scale, bar sizes and look
+- Separate frames for **player**, **target**, **target of target** and **focus**, each with its own scale, bar sizes and look
 - Move them using Blizzard's **Edit Mode** (`/ff unlock`)
-- Optionally hides Blizzard's player and target frames
+- Hide each frame in or out of combat or always, with its own rule for groups and raids, adjustable opacity and reveal on mouseover
+- **Shift + left-click** on a frame sets the focus
+- Optionally hides Blizzard's player, target and focus frames
 - Optionally hides Blizzard's buff and debuff bars in the top right corner as well
 
 ### Health Bars
@@ -40,8 +42,10 @@ ForeverUnitFrames replaces the default player and target frames with sleek, mode
 - On the player it's purely decorative
 - Scales with the portrait size, offset freely adjustable
 
-### Target Cast Bar
-- Below or above the target frame, or placed freely in Edit Mode
+### Cast Bars
+- For player, target, target of target and focus, each with its own settings
+- Below or above its frame, or placed freely in Edit Mode
+- The player bar can replace Blizzard's cast bar
 - Icon, spell name, remaining time, size, texture and colors adjustable
 - Uninterruptible casts get their own color, interrupted casts briefly turn red
 

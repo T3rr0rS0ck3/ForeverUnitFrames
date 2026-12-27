@@ -88,6 +88,10 @@ local function UnitDefaults(x, ornament)
         portraitSize = 70, portraitX = 0, portraitY = 0,
         showDebuffs = true, onlyOwnDebuffs = false,
         showPvP = true,                              -- PvP-Symbol bei PvP-Markierung
+        hideIn = "never",                            -- ausblenden: never | combat | nocombat | always
+        groupMode = "normal",                        -- in Gruppe/Schlachtzug: normal | show | hide
+        hideMouseover = false,                       -- ausgeblendet: bei Mouseover wieder zeigen
+        hideAlpha = 0,                               -- Deckkraft im ausgeblendeten Zustand (0 = unsichtbar)
         showBuffs = true, buffPos = "top",          -- top | bottom | side
         buffFilter = "all",                          -- all | own | short | steal
         buffSize = 22, buffMax = 12, buffSteal = true,
@@ -106,8 +110,31 @@ local function UnitDefaults(x, ornament)
     }
 end
 
+-- Zauberleiste eines Frames
+local function CastDefaults(x, y)
+    return {
+        enabled = true,
+        anchor = "below",                    -- below | above (am Frame) | free
+        matchWidth = true,                   -- angehängt: so breit wie der Frame
+        width = 240, height = 16,
+        scale = 1.0,                         -- nur frei stehend; angehängt wie der Frame
+        offX = 0, offY = 0,                  -- Versatz, wenn angehängt
+        point = "CENTER", x = x, y = y,      -- Lage, wenn frei stehend
+        showIcon = true, iconSide = "left",  -- left | right
+        showName = true,
+        timeMode = "remain",                 -- remain | both | none
+        fontSize = 11,
+        barTexture = "Flach", barShade = true,
+        showShield = true,                   -- nicht unterbrechbare Zauber eigens färben
+        castColor    = { r = 1.00, g = 0.70, b = 0.00 },
+        channelColor = { r = 0.30, g = 0.65, b = 1.00 },
+        shieldColor  = { r = 0.55, g = 0.55, b = 0.60 },
+    }
+end
+
 ns.defaults = {
     hideBlizzard = true,
+    shiftFocus   = true,    -- Shift + Linksklick auf einen Frame setzt den Fokus
     hideBlizzBuffs   = false,   -- Blizzards Buffleiste oben rechts
     hideBlizzDebuffs = false,   -- Blizzards Debuffleiste oben rechts
     locked       = true,    -- nur ohne Blizzard-Bearbeitungsmodus genutzt
@@ -132,25 +159,26 @@ ns.defaults = {
         t.portrait = true
         return t
     end)(),
-    -- Zauberleiste des Ziels (CastBar.lua)
-    targetcast = {
-        enabled = true,
-        anchor = "below",                    -- below | above (am Ziel-Frame) | free
-        matchWidth = true,                   -- angehängt: so breit wie der Ziel-Frame
-        width = 240, height = 16,
-        scale = 1.0,                         -- nur frei stehend; angehängt wie der Ziel-Frame
-        offX = 0, offY = 0,                  -- Versatz, wenn angehängt
-        point = "CENTER", x = 280, y = -300, -- Lage, wenn frei stehend
-        showIcon = true, iconSide = "left",  -- left | right
-        showName = true,
-        timeMode = "remain",                 -- remain | both | none
-        fontSize = 11,
-        barTexture = "Flach", barShade = true,
-        showShield = true,                   -- nicht unterbrechbare Zauber eigens färben
-        castColor    = { r = 1.00, g = 0.70, b = 0.00 },
-        channelColor = { r = 0.30, g = 0.65, b = 1.00 },
-        shieldColor  = { r = 0.55, g = 0.55, b = 0.60 },
-    },
+    -- Fokus: wie das Ziel, etwas kleiner (Grundgröße in Frames.lua), über dem Ziel.
+    -- Position in Frame-Einheiten: ≈ 280 / 70 auf dem Bildschirm
+    focus = (function()
+        local t = UnitDefaults(330, "auto")
+        t.y = 80
+        return t
+    end)(),
+    -- Zauberleisten (CastBar.lua): Spieler, Ziel, Ziel des Ziels, Fokus
+    playercast = (function()
+        local c = CastDefaults(-280, -300)
+        c.hideBlizzard = true                -- Blizzards eigene Zauberleiste ausblenden
+        return c
+    end)(),
+    targetcast = CastDefaults(280, -300),
+    totcast = (function()
+        local c = CastDefaults(560, -320)
+        c.enabled = false
+        return c
+    end)(),
+    focuscast = CastDefaults(280, 20),
 }
 
 -- Ältere Profile hatten Farbe/Text/Textur für beide Frames gemeinsam: auf beide verteilen
@@ -305,6 +333,7 @@ function ns:ApplyAll()
     end
     pendingApply = false
     ns.Try(ns.HideBlizzardFrames, ns)
+    ns.Try(ns.HideBlizzardCastBar, ns)
     ns.Try(ns.UpdateBlizzardAuras, ns)
     for _, f in pairs(ns.frames) do ns.Try(f.ApplySettings, f) end
 end
@@ -318,7 +347,8 @@ local blizzHidden = false
 
 function ns:HideBlizzardFrames()
     if blizzHidden or not ns.profile.hideBlizzard then return end
-    for _, frame in ipairs({ PlayerFrame, TargetFrame }) do
+    -- FocusFrame gibt es nicht in jedem Client
+    for _, frame in ipairs({ PlayerFrame, TargetFrame, FocusFrame or false }) do
         if frame then
             frame:UnregisterAllEvents()
             frame:Hide()
@@ -326,6 +356,20 @@ function ns:HideBlizzardFrames()
         end
     end
     blizzHidden = true
+end
+
+-- Blizzards Zauberleiste des Spielers, wenn die eigene sie ersetzt.
+-- Wieder einblenden erst nach /reload (wie bei den Frames).
+local castHidden = false
+function ns:HideBlizzardCastBar()
+    local s = ns.profile.playercast
+    if castHidden or not (s and s.enabled and s.hideBlizzard) then return end
+    local bar = PlayerCastingBarFrame or CastingBarFrame
+    if not bar then return end
+    bar:UnregisterAllEvents()
+    bar:Hide()
+    bar:HookScript("OnShow", function(self) self:Hide() end)
+    castHidden = true
 end
 
 ---------------------------------------------------------------------------

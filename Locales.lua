@@ -47,6 +47,9 @@ local T = {
     ["ForeverUnitFrames: Player"] = "ForeverUnitFrames: Spieler",
     ["Target of Target"] = "Ziel des Ziels",
     ["ForeverUnitFrames: Target of Target"] = "ForeverUnitFrames: Ziel des Ziels",
+    ["Focus"] = "Fokus",
+    ["ForeverUnitFrames: Focus"] = "ForeverUnitFrames: Fokus",
+    ["Shadowcaller Vex"] = "Schattenrufer Vex",
 
     -- Beispieldaten der Vorschau
     ["Mark of the Wild"] = "Mal der Wildnis",
@@ -72,8 +75,8 @@ local T = {
     ["Flat player and target frames with debuffs"] = "Flache Spieler- und Ziel-Frames mit Debuffs",
     ["Version"] = "Version",
     ["Settings"] = "Einstellungen",
-    ["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target, Target cast bar and Profiles. Each frame has its own size, color, texture and portrait there."] =
-        "Links unter ForeverUnitFrames findest du die Seiten Spieler, Ziel, Ziel des Ziels, Zauberleiste (Ziel) und Profile. Jeder Frame hat dort seine eigene Größe, Farbe, Textur und sein eigenes Portrait.",
+    ["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target, Focus, a cast bar page for each of them and Profiles. Each frame has its own size, color, texture and portrait there."] =
+        "Links unter ForeverUnitFrames findest du die Seiten Spieler, Ziel, Ziel des Ziels, Fokus, für jeden davon eine Zauberleisten-Seite und Profile. Jeder Frame hat dort seine eigene Größe, Farbe, Textur und sein eigenes Portrait.",
     ["Moving"] = "Verschieben",
     ["Open Edit Mode via Esc and drag the frames highlighted in blue. When released they snap to the other frame (same height, stacked or mirrored) and, if enabled, to the grid."] =
         "Über Esc den Bearbeitungsmodus öffnen und die blau markierten Frames ziehen. Beim Loslassen rasten sie am anderen Frame ein (gleiche Höhe, untereinander oder spiegelbildlich) und, falls aktiviert, am Raster.",
@@ -87,13 +90,14 @@ local T = {
     ["Curse"] = "Fluch",
     ["Disease"] = "Krankheit",
     ["Controls"] = "Bedienung",
-    ["Left-click a frame to target the unit, right-click opens its menu."] =
-        "Linksklick auf einen Frame wählt die Einheit aus, Rechtsklick öffnet ihr Menü.",
+    ["Left-click a frame to target the unit, right-click opens its menu. Shift + left-click sets the focus, on the focus frame it clears it."] =
+        "Linksklick auf einen Frame wählt die Einheit aus, Rechtsklick öffnet ihr Menü. Shift + Linksklick setzt den Fokus, auf dem Fokus-Frame löscht er ihn.",
     ["Commands"] = "Befehle",
     ["opens these settings"] = "öffnet diese Einstellungen",
     ["opens Edit Mode for moving frames"] = "öffnet den Bearbeitungsmodus zum Verschieben",
     ["same as /ff"] = "gleich wie /ff",
-    ["Hide Blizzard player and target frames"] = "Blizzard-Spieler- und Zielrahmen ausblenden",
+    ["Hide Blizzard player, target and focus frames"] = "Blizzard-Spieler-, Ziel- und Fokusrahmen ausblenden",
+    ["Shift + left-click sets the focus"] = "Shift + Linksklick setzt den Fokus",
     ["Showing them again only takes effect after /reload."] = "Wieder einblenden wirkt erst nach /reload.",
     ["Hide Blizzard's buff bar (top right)"] = "Blizzards Buffleiste oben rechts ausblenden",
     ["Hide Blizzard's debuff bar (top right)"] = "Blizzards Debuffleiste oben rechts ausblenden",
@@ -114,6 +118,18 @@ local T = {
     ["Show debuffs"] = "Debuffs anzeigen",
     ["Show only own debuffs"] = "Nur eigene Debuffs zeigen",
     ["Show PvP icon"] = "PvP-Symbol anzeigen",
+    ["Hide frame"] = "Frame ausblenden",
+    ["Never (default)"] = "Nie (Standard)",
+    ["In combat"] = "Im Kampf",
+    ["Out of combat"] = "Außerhalb des Kampfes",
+    ["Always"] = "Immer",
+    ["In group / raid"] = "In Gruppe / Schlachtzug",
+    ["Normal rule (default)"] = "Normale Regel (Standard)",
+    ["Always show"] = "Immer anzeigen",
+    ["Never show"] = "Nie anzeigen",
+    ["Show on mouseover"] = "Bei Mouseover einblenden",
+    ["Opacity when hidden"] = "Transparenz beim Ausblenden",
+    ["Hidden frames stay clickable while mouseover or opacity is used."] = "Mit Mouseover oder Transparenz bleiben ausgeblendete Frames anklickbar.",
     ["Bars"] = "Balken",
     ["Color"] = "Farbe",
     ["Class color (default)"] = "Klassenfarbe (Standard)",
@@ -193,19 +209,26 @@ local T = {
     ["Only for rogues and druids in cat form. Empty slots appear on attackable targets."] =
         "Nur für Schurken und Druiden in Katzengestalt. Leere Plätze erscheinen bei angreifbaren Zielen.",
 
-    -- Zauberleiste des Ziels
+    -- Zauberleisten
+    ["Player cast bar"] = "Zauberleiste (Spieler)",
     ["Target cast bar"] = "Zauberleiste (Ziel)",
-    ["ForeverUnitFrames: Target cast bar"] = "ForeverUnitFrames: Zauberleiste (Ziel)",
+    ["Target of Target cast bar"] = "Zauberleiste (Ziel des Ziels)",
+    ["Focus cast bar"] = "Zauberleiste (Fokus)",
     ["Fireball"] = "Feuerball",
     ["Interrupted"] = "Unterbrochen",
     ["Failed"] = "Fehlgeschlagen",
+    ["Show player cast bar"] = "Eigene Zauberleiste anzeigen",
     ["Show target cast bar"] = "Zauberleiste des Ziels anzeigen",
-    ["Below the target frame (default)"] = "Unter dem Ziel-Frame (Standard)",
-    ["Above the target frame"] = "Über dem Ziel-Frame",
+    ["Show target of target cast bar"] = "Zauberleiste des Ziels des Ziels anzeigen",
+    ["Show focus cast bar"] = "Zauberleiste des Fokus anzeigen",
+    ["Hide Blizzard's cast bar"] = "Blizzards Zauberleiste ausblenden",
+    ["Showing it again only takes effect after /reload."] = "Wieder einblenden wirkt erst nach /reload.",
+    ["The game sends no cast events for the target of target: the bar checks a few times per second."] =
+        "Für das Ziel des Ziels meldet das Spiel keine Zauber: Die Leiste fragt mehrmals pro Sekunde nach.",
     ["Free (move in Edit Mode)"] = "Frei (im Bearbeitungsmodus verschieben)",
-    ["Drag the bar in Edit Mode to place it freely. Attached, the target frame makes room for it."] =
-        "Im Bearbeitungsmodus ziehen, um die Leiste frei zu platzieren. Angehängt macht der Ziel-Frame ihr Platz.",
-    ["Same width as the target frame"] = "Gleiche Breite wie der Ziel-Frame",
+    ["Drag the bar in Edit Mode to place it freely. Attached, the frame makes room for it."] =
+        "Im Bearbeitungsmodus ziehen, um die Leiste frei zu platzieren. Angehängt macht der Frame ihr Platz.",
+    ["Same width as the frame"] = "Gleiche Breite wie der Frame",
     ["Scale (free only)"] = "Skalierung (nur frei)",
     ["Offsets apply while the bar is attached. Width applies when it is free or not matched."] =
         "Der Versatz gilt, solange die Leiste angehängt ist. Die Breite gilt, wenn sie frei steht oder nicht angeglichen ist.",
@@ -223,8 +246,8 @@ local T = {
     ["Channeled"] = "Kanalisiert",
     ["Not interruptible"] = "Nicht unterbrechbar",
     ["Color uninterruptible casts"] = "Nicht unterbrechbare Zauber einfärben",
-    ["The font follows the target frame. Interrupted casts briefly turn red."] =
-        "Die Schrift richtet sich nach dem Ziel-Frame. Unterbrochene Zauber werden kurz rot.",
+    ["The font follows the frame. Interrupted casts briefly turn red."] =
+        "Die Schrift richtet sich nach dem Frame. Unterbrochene Zauber werden kurz rot.",
 
     -- Optionen: Profile
     ["Profiles"] = "Profile",

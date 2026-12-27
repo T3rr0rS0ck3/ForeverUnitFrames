@@ -284,7 +284,7 @@ local function BuildMain(page)
     guide:SetWordWrap(true)
     guide:SetText(table.concat({
         H .. L["Settings"] .. "|r",
-        L["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target, Target cast bar and Profiles. Each frame has its own size, color, texture and portrait there."],
+        L["On the left under ForeverUnitFrames you will find the pages Player, Target, Target of Target, Focus, a cast bar page for each of them and Profiles. Each frame has its own size, color, texture and portrait there."],
         "",
         H .. L["Moving"] .. "|r",
         L["Open Edit Mode via Esc and drag the frames highlighted in blue. When released they snap to the other frame (same height, stacked or mirrored) and, if enabled, to the grid."],
@@ -298,7 +298,7 @@ local function BuildMain(page)
             "|cff996600" .. L["Disease"] .. "|r", "|cff009900" .. L["Poison"] .. "|r"),
         "",
         H .. L["Controls"] .. "|r",
-        L["Left-click a frame to target the unit, right-click opens its menu."],
+        L["Left-click a frame to target the unit, right-click opens its menu. Shift + left-click sets the focus, on the focus frame it clears it."],
         "",
         H .. L["Commands"] .. "|r",
         "|cffffffff/ff|r  –  " .. L["opens these settings"],
@@ -307,15 +307,18 @@ local function BuildMain(page)
     }, "\n"))
 
     -- Optionen direkt unter dem Textende, egal wie lang er umbricht
-    local cb = Checkbox(page, L["Hide Blizzard player and target frames"], { "hideBlizzard" }, 14, 0)
+    local cb = Checkbox(page, L["Hide Blizzard player, target and focus frames"], { "hideBlizzard" }, 14, 0)
     cb:ClearAllPoints()
     cb:SetPoint("TOPLEFT", guide, "BOTTOMLEFT", -2, -18)
     local hint = Label(page, L["Showing them again only takes effect after /reload."], 0, 0, 10)
     hint:ClearAllPoints()
     hint:SetPoint("TOPLEFT", cb, "BOTTOMLEFT", 30, -2)
+    local cbFocus = Checkbox(page, L["Shift + left-click sets the focus"], { "shiftFocus" }, 14, 0)
+    cbFocus:ClearAllPoints()
+    cbFocus:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", -30, -10)
     local cbBuffs = Checkbox(page, L["Hide Blizzard's buff bar (top right)"], { "hideBlizzBuffs" }, 14, 0)
     cbBuffs:ClearAllPoints()
-    cbBuffs:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", -30, -10)
+    cbBuffs:SetPoint("TOPLEFT", cbFocus, "BOTTOMLEFT", 0, -4)
     local cbDebuffs = Checkbox(page, L["Hide Blizzard's debuff bar (top right)"], { "hideBlizzDebuffs" }, 14, 0)
     cbDebuffs:ClearAllPoints()
     cbDebuffs:SetPoint("TOPLEFT", cbBuffs, "BOTTOMLEFT", 0, -4)
@@ -416,7 +419,28 @@ local function BuildUnit(page, content, key)
         y = y - 28
     end
     Checkbox(p, L["Show PvP icon"], { key, "showPvP" }, LX - 2, y)
-    y = y - 28
+    y = y - 34
+    OptionDropdown(p, L["Hide frame"], { key, "hideIn" }, {
+        { "never", L["Never (default)"] },
+        { "combat", L["In combat"] },
+        { "nocombat", L["Out of combat"] },
+        { "always", L["Always"] },
+    }, LX, y)
+    y = y - 54
+    OptionDropdown(p, L["In group / raid"], { key, "groupMode" }, {
+        { "normal", L["Normal rule (default)"] },
+        { "show", L["Always show"] },
+        { "hide", L["Never show"] },
+    }, LX, y)
+    y = y - 52
+    Checkbox(p, L["Show on mouseover"], { key, "hideMouseover" }, LX - 2, y)
+    y = y - 32
+    Slider(p, L["Opacity when hidden"], { key, "hideAlpha" }, 0, 1, 0.05, LX, y, "%.2f")
+    y = y - 50
+    local visHint = Label(p, L["Hidden frames stay clickable while mouseover or opacity is used."], LX, y, 10)
+    visHint:SetWidth(R - LX - 24)
+    visHint:SetWordWrap(true)
+    y = y - math.max(14, visHint:GetStringHeight()) - 10
 
     Section(p, L["Bars"], LX, y - 10)
     y = y - 36
@@ -618,26 +642,34 @@ local function ColorRow(parent, text, path, x, y)
     return sw
 end
 
-local function BuildCastBar(page, content)
-    BuildPreview(page, "target")
+local CAST_SHOW = {
+    player = "Show player cast bar",
+    target = "Show target cast bar",
+    targettarget = "Show target of target cast bar",
+    focus = "Show focus cast bar",
+}
+
+-- hostKey: Frame, zu dem die Leiste gehört (player | target | targettarget | focus)
+local function BuildCastBar(page, content, hostKey)
+    BuildPreview(page, hostKey)
     local p = CreateFrame("Frame", nil, content)
     p:SetPoint("TOPLEFT", 0, 0)
     p:SetPoint("BOTTOMRIGHT")
-    local LX, R, K = 16, 320, "targetcast"
+    local LX, R, K = 16, 320, ns.CAST_KEYS[hostKey]
 
     -- linke Spalte: Lage und Größe
     Section(p, L["General"], LX, -4)
-    Checkbox(p, L["Show target cast bar"], { K, "enabled" }, LX - 2, -28)
+    Checkbox(p, L[CAST_SHOW[hostKey]], { K, "enabled" }, LX - 2, -28)
     OptionDropdown(p, L["Position"], { K, "anchor" }, {
-        { "below", L["Below the target frame (default)"] },
-        { "above", L["Above the target frame"] },
+        { "below", L["Below the frame (default)"] },
+        { "above", L["Above the frame"] },
         { "free",  L["Free (move in Edit Mode)"] },
     }, LX, -60)
-    local hint = Label(p, L["Drag the bar in Edit Mode to place it freely. Attached, the target frame makes room for it."], LX, -110, 10)
+    local hint = Label(p, L["Drag the bar in Edit Mode to place it freely. Attached, the frame makes room for it."], LX, -110, 10)
     hint:SetWidth(R - LX - 24)
     hint:SetWordWrap(true)
 
-    Checkbox(p, L["Same width as the target frame"], { K, "matchWidth" }, LX - 2, -150)
+    Checkbox(p, L["Same width as the frame"], { K, "matchWidth" }, LX - 2, -150)
     Slider(p, L["Width"], { K, "width" }, 80, 500, 5, LX, -182, "%d px")
     Slider(p, L["Height"], { K, "height" }, 8, 40, 1, LX, -228, "%d px")
     Slider(p, L["Scale (free only)"], { K, "scale" }, 0.5, 2.0, 0.05, LX, -274)
@@ -646,6 +678,14 @@ local function BuildCastBar(page, content)
     local hint2 = Label(p, L["Offsets apply while the bar is attached. Width applies when it is free or not matched."], LX, -412, 10)
     hint2:SetWidth(R - LX - 24)
     hint2:SetWordWrap(true)
+    if hostKey == "player" then
+        Checkbox(p, L["Hide Blizzard's cast bar"], { K, "hideBlizzard" }, LX - 2, -450)
+        Label(p, L["Showing it again only takes effect after /reload."], LX + 30, -474, 10)
+    elseif hostKey == "targettarget" then
+        local h = Label(p, L["The game sends no cast events for the target of target: the bar checks a few times per second."], LX, -450, 10)
+        h:SetWidth(R - LX - 24)
+        h:SetWordWrap(true)
+    end
 
     -- rechte Spalte: Anzeige und Farben
     Section(p, L["Display"], R, -4)
@@ -677,7 +717,7 @@ local function BuildCastBar(page, content)
     ColorRow(p, L["Channeled"], { K, "channelColor" }, R, -390)
     ColorRow(p, L["Not interruptible"], { K, "shieldColor" }, R, -418)
     Checkbox(p, L["Color uninterruptible casts"], { K, "showShield" }, R - 2, -446)
-    local hint3 = Label(p, L["The font follows the target frame. Interrupted casts briefly turn red."], R, -478, 10)
+    local hint3 = Label(p, L["The font follows the frame. Interrupted casts briefly turn red."], R, -478, 10)
     hint3:SetWidth(260)
     hint3:SetWordWrap(true)
 end
@@ -754,14 +794,22 @@ function ns:CreateOptions()
     main:Hide()
     main:SetScript("OnShow", Refresh)
     BuildMain(MakeScroll(main, 0, 820))
-    local player, playerC = NewPage(L["Player"], 1260, -36 - PREVIEW_H)
+    local player, playerC = NewPage(L["Player"], 1484, -36 - PREVIEW_H)
     BuildUnit(player, playerC, "player")
-    local target, targetC = NewPage(L["Target"], 1420, -36 - PREVIEW_H)
+    local target, targetC = NewPage(L["Target"], 1644, -36 - PREVIEW_H)
     BuildUnit(target, targetC, "target")
-    local tot, totC = NewPage(L["Target of Target"], 1260, -36 - PREVIEW_H)
+    local tot, totC = NewPage(L["Target of Target"], 1484, -36 - PREVIEW_H)
     BuildUnit(tot, totC, "targettarget")
+    local focus, focusC = NewPage(L["Focus"], 1484, -36 - PREVIEW_H)
+    BuildUnit(focus, focusC, "focus")
+    local pcast, pcastC = NewPage(L["Player cast bar"], 560, -36 - PREVIEW_H)
+    BuildCastBar(pcast, pcastC, "player")
     local cast, castC = NewPage(L["Target cast bar"], 560, -36 - PREVIEW_H)
-    BuildCastBar(cast, castC)
+    BuildCastBar(cast, castC, "target")
+    local tcast, tcastC = NewPage(L["Target of Target cast bar"], 560, -36 - PREVIEW_H)
+    BuildCastBar(tcast, tcastC, "targettarget")
+    local fcast, fcastC = NewPage(L["Focus cast bar"], 560, -36 - PREVIEW_H)
+    BuildCastBar(fcast, fcastC, "focus")
     local prof, profC = NewPage(L["Profiles"])
     BuildProfiles(profC)
 
@@ -770,7 +818,11 @@ function ns:CreateOptions()
         Settings.RegisterCanvasLayoutSubcategory(cat, player, L["Player"])
         Settings.RegisterCanvasLayoutSubcategory(cat, target, L["Target"])
         Settings.RegisterCanvasLayoutSubcategory(cat, tot, L["Target of Target"])
+        Settings.RegisterCanvasLayoutSubcategory(cat, focus, L["Focus"])
+        Settings.RegisterCanvasLayoutSubcategory(cat, pcast, L["Player cast bar"])
         Settings.RegisterCanvasLayoutSubcategory(cat, cast, L["Target cast bar"])
+        Settings.RegisterCanvasLayoutSubcategory(cat, tcast, L["Target of Target cast bar"])
+        Settings.RegisterCanvasLayoutSubcategory(cat, fcast, L["Focus cast bar"])
         Settings.RegisterCanvasLayoutSubcategory(cat, prof, L["Profiles"])
         Settings.RegisterAddOnCategory(cat)
         ns.settingsCategory = cat
@@ -779,9 +831,13 @@ function ns:CreateOptions()
         player.name, player.parent = L["Player"], "ForeverUnitFrames"
         target.name, target.parent = L["Target"], "ForeverUnitFrames"
         tot.name, tot.parent = L["Target of Target"], "ForeverUnitFrames"
+        focus.name, focus.parent = L["Focus"], "ForeverUnitFrames"
+        pcast.name, pcast.parent = L["Player cast bar"], "ForeverUnitFrames"
         cast.name, cast.parent = L["Target cast bar"], "ForeverUnitFrames"
+        tcast.name, tcast.parent = L["Target of Target cast bar"], "ForeverUnitFrames"
+        fcast.name, fcast.parent = L["Focus cast bar"], "ForeverUnitFrames"
         prof.name, prof.parent = L["Profiles"], "ForeverUnitFrames"
-        for _, pg in ipairs({ main, player, target, tot, cast, prof }) do InterfaceOptions_AddCategory(pg) end
+        for _, pg in ipairs({ main, player, target, tot, focus, pcast, cast, tcast, fcast, prof }) do InterfaceOptions_AddCategory(pg) end
         ns.legacyPanel = main
     end
 end

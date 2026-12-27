@@ -327,7 +327,7 @@ end
 
 -- Für /ff auras: was der Container kann und wie er steht
 function ns:DebugAuraContainers(out)
-    for _, unit in ipairs({ "player", "target", "targettarget" }) do
+    for _, unit in ipairs({ "player", "target", "targettarget", "focus" }) do
         local fr = ns.frames and ns.frames[unit]
         local ac = fr and fr.ac
         if not ac then
