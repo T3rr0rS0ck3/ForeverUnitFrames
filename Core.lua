@@ -85,6 +85,7 @@ local function UnitDefaults(x, ornament)
         showHealPrediction = true,           -- eingehende Heilung als heller Balken hinter dem Leben
         showFiveSecondRule = true,           -- nur Spieler (Classic): Funke für 5-Sekunden-Regel und Mana-Ticks
         portrait = false, portraitShape = "round",
+        portrait3D = false,                          -- animiertes 3D-Modell statt Bild (immer eckig)
         portraitSize = 70, portraitX = 0, portraitY = 0,
         showDebuffs = true, onlyOwnDebuffs = false,
         showPvP = true,                              -- PvP-Symbol bei PvP-Markierung

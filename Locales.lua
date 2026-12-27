@@ -118,6 +118,7 @@ local T = {
     ["Show debuffs"] = "Debuffs anzeigen",
     ["Show only own debuffs"] = "Nur eigene Debuffs zeigen",
     ["Show PvP icon"] = "PvP-Symbol anzeigen",
+    ["3D model (square)"] = "3D-Modell (eckig)",
     ["Hide frame"] = "Frame ausblenden",
     ["Never (default)"] = "Nie (Standard)",
     ["In combat"] = "Im Kampf",

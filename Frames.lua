@@ -530,10 +530,54 @@ function UF:UpdateMeta()
     end
 end
 
+-- 3D-Modell einer Einheit ins Portrait; false, wenn sie nicht zu sehen ist
+-- (außer Sichtweite, offline): dann zeigt das Portrait das 2D-Bild
+local function ShowModel(model, unit)
+    local visible = UnitExists(unit) and Clean(UnitIsVisible(unit))
+    if visible and UnitIsConnected then visible = Clean(UnitIsConnected(unit)) ~= false end
+    if not visible then
+        model:Hide()
+        return false
+    end
+    model:Show()
+    model:ClearModel()
+    model:SetUnit(unit)
+    -- auf den Kopf gezoomt, wie bei Blizzards Portraits
+    SafeCall(model.SetPortraitZoom, model, 1)
+    SafeCall(model.SetCamDistanceScale, model, 1)
+    SafeCall(model.SetPosition, model, 0, 0, 0)
+    return true
+end
+
+-- Portrait zeigen: 3D-Modell (falls eingestellt und die Einheit sichtbar) oder 2D-Bild.
+-- unit: welche Einheit gezeigt wird (Vorschau: notfalls der eigene Charakter)
+function UF:ShowPortraitOf(unit)
+    local use3D = ns.profile[self.key].portrait3D
+    if use3D and ShowModel(self.model, unit) then
+        self.portrait:Hide()
+        self.modelVisible = true
+        return true
+    end
+    self.model:Hide()
+    self.modelVisible = false
+    self.portrait:Show()
+    return false
+end
+
 function UF:UpdatePortrait()
     if self.portraitOn and UnitExists(self.unit) then
-        SetPortraitTexture(self.portrait, self.unit)
+        if not self:ShowPortraitOf(self.unit) then
+            SetPortraitTexture(self.portrait, self.unit)
+            self.portrait:SetTexCoord(0, 1, 0, 1)
+        end
     end
+end
+
+-- Einheit kommt in Sichtweite oder verschwindet daraus: zwischen 3D und 2D wechseln
+function UF:CheckModelVisible()
+    if not (self.portraitOn and ns.profile[self.key].portrait3D) then return end
+    local visible = UnitExists(self.unit) and Clean(UnitIsVisible(self.unit)) and true or false
+    if visible ~= (self.modelVisible or false) then self:UpdatePortrait() end
 end
 
 function UF:UpdateMarker()
@@ -838,7 +882,12 @@ function UF:PreviewUpdate()
     self.metaRight:SetText(hostile and ("|cffc9302c" .. L["hostile"] .. "|r") or "")
 
     -- Portrait: eigenes Bild bzw. echtes Ziel, sonst Beispielbild
-    if self.portraitOn then
+    -- (3D: echte Einheit, sonst der eigene Charakter als Beispiel)
+    local shownUnit = (self.isTarget and UnitExists(self.unit)) and self.unit or "player"
+    if self.portraitOn and self:ShowPortraitOf(shownUnit) then
+        -- 3D-Modell steht
+    elseif self.portraitOn then
+        self.portrait:SetTexCoord(0, 1, 0, 1)
         if not self.isTarget then
             SetPortraitTexture(self.portrait, "player")
         elseif UnitExists(self.unit) then
@@ -983,6 +1032,7 @@ function UF:LayoutPortrait(size)
     self.pRing:SetSize(size + 3, size + 3)
     self.pInner:SetSize(size, size)
     self.portrait:SetSize(size - 2, size - 2)
+    self.model:SetSize(size - 2, size - 2)
 end
 
 -- Nur außerhalb des Kampfes aufrufen (Größe, Position, Sichtbarkeit)
@@ -1030,7 +1080,8 @@ function UF:ApplySettings()
     local extra = s.portrait and math.max(0, size + 6 - overlap) or 0
     self:SetSize(w + extra, h)
     self:LayoutPortrait(size)
-    self:SetPortraitShape(s.portraitShape)
+    -- Masken wirken nicht auf 3D-Modelle: im 3D-Modus ist das Portrait eckig
+    self:SetPortraitShape(s.portrait3D and "square" or s.portraitShape)
 
     -- Kasten liegt auf der dem Portrait abgewandten Seite
     self.box:ClearAllPoints()
@@ -1366,13 +1417,19 @@ local function CreateUnitFrame(key, unit, name, previewParent)
     f:SetAttribute("_onstate-ffvis", VIS_SNIPPET)
     -- Wächter (eigener Frame, damit er keine Skripte des Unit-Frames überschreibt):
     -- prüft Zustand und Mauszeiger für Transparenz und Mouseover
+    -- und alle halbe Sekunde, ob das 3D-Portrait zwischen Modell und Bild wechseln muss
     local watch = CreateFrame("Frame", nil, UIParent)
-    watch.elapsed = 0
+    watch.elapsed, watch.modelElapsed = 0, 0
     watch:SetScript("OnUpdate", function(w, el)
         w.elapsed = w.elapsed + el
         if w.elapsed < 0.1 then return end
+        w.modelElapsed = w.modelElapsed + w.elapsed
         w.elapsed = 0
         f:UpdateFade()
+        if w.modelElapsed >= 0.5 then
+            w.modelElapsed = 0
+            ns.Try(f.CheckModelVisible, f)
+        end
     end)
     f.portraitRight = (unit == "target" or unit == "focus")   -- Ziel des Ziels ist wie der Spieler angeordnet
 
@@ -1566,11 +1623,17 @@ BuildVisuals = function(f, unit)
     f.pInner:SetPoint("CENTER"); f.pInner:SetColorTexture(0, 0, 0, 1)
     f.portrait = Shaped(pf, "ARTWORK", 0, PORTRAIT - 2, f.pMasks)
     f.portrait:SetPoint("CENTER")
+    -- 3D-Modell (optional) an derselben Stelle, über Ring und Hintergrund
+    f.model = CreateFrame("PlayerModel", nil, pf)
+    f.model:SetSize(PORTRAIT - 2, PORTRAIT - 2)
+    f.model:SetPoint("CENTER")
+    f.model:SetFrameLevel(pf:GetFrameLevel() + 1)
+    f.model:Hide()
 
     -- Drachen-Ornament über dem Portrait (eigene Ebene, auch ohne Portrait sichtbar)
     local orn = CreateFrame("Frame", nil, f)
     orn:SetAllPoints(f)
-    orn:SetFrameLevel(pf:GetFrameLevel() + 1)
+    orn:SetFrameLevel(pf:GetFrameLevel() + 2)
     f.ornament = orn:CreateTexture(nil, "OVERLAY")
     f.ornament:Hide()
 

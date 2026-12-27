@@ -539,33 +539,34 @@ local function BuildUnit(page, content, key)
     -- rechte Spalte
     Section(p, L["Portrait"], R, -4)
     Checkbox(p, L["Show portrait"], { key, "portrait" }, R - 2, -28)
+    Checkbox(p, L["3D model (square)"], { key, "portrait3D" }, R - 2, -54)
     local shapes = {}
     for _, s in ipairs(ns.PORTRAIT_SHAPES) do shapes[#shapes + 1] = s end
-    OptionDropdown(p, L["Shape"], { key, "portraitShape" }, shapes, R, -60)
-    Slider(p, L["Size"], { key, "portraitSize" }, 40, 110, 1, R, -114, "%d px")
-    Slider(p, L["Offset X (+ = outward)"], { key, "portraitX" }, -40, 40, 1, R, -162, "%d")
-    Slider(p, L["Offset Y (+ = upward)"], { key, "portraitY" }, -40, 40, 1, R, -210, "%d")
+    OptionDropdown(p, L["Shape"], { key, "portraitShape" }, shapes, R, -86)
+    Slider(p, L["Size"], { key, "portraitSize" }, 40, 110, 1, R, -140, "%d px")
+    Slider(p, L["Offset X (+ = outward)"], { key, "portraitX" }, -40, 40, 1, R, -188, "%d")
+    Slider(p, L["Offset Y (+ = upward)"], { key, "portraitY" }, -40, 40, 1, R, -236, "%d")
 
     -- Buffs (rechte Spalte unter dem Portrait)
-    Section(p, L["Buffs"], R, -258)
-    Checkbox(p, L["Show buffs"], { key, "showBuffs" }, R - 2, -282)
+    Section(p, L["Buffs"], R, -284)
+    Checkbox(p, L["Show buffs"], { key, "showBuffs" }, R - 2, -308)
     OptionDropdown(p, L["Position"], { key, "buffPos" }, {
         { "top", L["Above the frame (default)"] },
         { "bottom", L["Below the debuffs"] },
         { "side", L["Beside the frame (inside)"] },
-    }, R, -312)
+    }, R, -338)
     OptionDropdown(p, L["Filter"], { key, "buffFilter" }, {
         { "all", L["All"] },
         { "own", L["Own only"] },
         { "short", L["Short only (under 1 minute)"] },
         { "steal", L["Dispellable / stealable only"] },
-    }, R, -364)
-    Slider(p, L["Icon size"], { key, "buffSize" }, 16, 32, 1, R, -418, "%d px")
-    Slider(p, L["Maximum count"], { key, "buffMax" }, 4, 24, 1, R, -464, "%d")
+    }, R, -390)
+    Slider(p, L["Icon size"], { key, "buffSize" }, 16, 32, 1, R, -444, "%d px")
+    Slider(p, L["Maximum count"], { key, "buffMax" }, 4, 24, 1, R, -490, "%d")
 
     -- Schrift (rechte Spalte unter den Buffs)
-    Section(p, L["Font"], R, -520)
-    Dropdown(p, L["Font"], R, -546, 220,
+    Section(p, L["Font"], R, -546)
+    Dropdown(p, L["Font"], R, -572, 220,
         function()
             local o = {}
             for _, t in ipairs(ns:GetFonts()) do o[#o + 1] = { t[1], t[3] or t[1] } end
@@ -577,10 +578,10 @@ local function BuildUnit(page, content, key)
         { "", L["None (shadow only)"] },
         { "OUTLINE", L["Thin"] },
         { "THICKOUTLINE", L["Thick"] },
-    }, R, -598)
+    }, R, -624)
 
     -- Level
-    local ry = -658
+    local ry = -684
     Section(p, L["Level"], R, ry)
     OptionDropdown(p, L["Display"], { key, "levelPos" }, {
         { "badge", L["On the portrait (default)"] },
@@ -794,13 +795,13 @@ function ns:CreateOptions()
     main:Hide()
     main:SetScript("OnShow", Refresh)
     BuildMain(MakeScroll(main, 0, 820))
-    local player, playerC = NewPage(L["Player"], 1484, -36 - PREVIEW_H)
+    local player, playerC = NewPage(L["Player"], 1510, -36 - PREVIEW_H)
     BuildUnit(player, playerC, "player")
-    local target, targetC = NewPage(L["Target"], 1644, -36 - PREVIEW_H)
+    local target, targetC = NewPage(L["Target"], 1670, -36 - PREVIEW_H)
     BuildUnit(target, targetC, "target")
-    local tot, totC = NewPage(L["Target of Target"], 1484, -36 - PREVIEW_H)
+    local tot, totC = NewPage(L["Target of Target"], 1510, -36 - PREVIEW_H)
     BuildUnit(tot, totC, "targettarget")
-    local focus, focusC = NewPage(L["Focus"], 1484, -36 - PREVIEW_H)
+    local focus, focusC = NewPage(L["Focus"], 1510, -36 - PREVIEW_H)
     BuildUnit(focus, focusC, "focus")
     local pcast, pcastC = NewPage(L["Player cast bar"], 560, -36 - PREVIEW_H)
     BuildCastBar(pcast, pcastC, "player")
